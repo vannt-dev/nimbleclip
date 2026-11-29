@@ -23,12 +23,14 @@ const PORT = Number(process.env.FIXTURE_PORT || 8097);
 const FIXTURE_DIR = path.join(__dirname, '.fixtures');
 const FIXTURE_FILE = path.join(FIXTURE_DIR, 'sample.mp4');
 // The first address is where the file lives now; the second is the old host, which redirects
-// to it. FIXTURE_SAMPLE_URL replaces both.
+// to it. Neither answers from GitHub's runners (2026-11-29), so the last one is a CC0 video
+// that MDN keeps on GitHub. Any real MP4 does for the tests. FIXTURE_SAMPLE_URL replaces all.
 const SAMPLE_URLS = process.env.FIXTURE_SAMPLE_URL
   ? [process.env.FIXTURE_SAMPLE_URL]
   : [
       'https://samplelib.com/mp4/sample-5s.mp4',
       'https://download.samplelib.com/mp4/sample-5s.mp4',
+      'https://raw.githubusercontent.com/mdn/interactive-examples/main/live-examples/media/cc0-videos/flower.mp4',
     ];
 const SAMPLE_ATTEMPTS = 3;
 const SAMPLE_TIMEOUT_MS = 9000;
