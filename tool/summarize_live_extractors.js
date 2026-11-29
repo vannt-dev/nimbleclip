@@ -20,6 +20,9 @@ const fs = require('node:fs');
 const REFUSED_FROM_GITHUB = new Map([
   ['YouTube Short from a share link', 'YouTube'],
   ['YouTube serves the end of every stream of a long video', 'YouTube'],
+  // Answered without any subtitles from GitHub; English and German from a home
+  // connection, checked 2026-11-29.
+  ['YouTube video with captions has subtitles', 'YouTube'],
   ['TikTok video', 'TikTok'],
   ['TikTok slideshow', 'TikTok'],
   ['Pinterest video pin', 'Pinterest'],

@@ -336,3 +336,21 @@ test('--github-output reports checked=false when every case skipped', () => {
   assert.match(written, /^checked=false$/m);
   assert.match(written, /^healthy=false$/m);
 });
+
+// YouTube answers the captions request from GitHub's network without any
+// subtitles, while the same video gives English and German ones from a home
+// connection (checked 2026-11-29 with the youtube_explode_dart the app locks).
+test('YouTube captions refused from GitHub leave the run healthy', () => {
+  const summary = summarize(
+    report([
+      {test: {id: 4, name: 'YouTube video with captions has subtitles'}, type: 'testStart'},
+      {testID: 4, error: 'Expected: not null\n  Actual: <null>', isFailure: true, type: 'error'},
+      {testID: 4, result: 'failure', skipped: false, hidden: false, type: 'testDone'},
+      {success: false, type: 'done'},
+    ]),
+  );
+
+  assert.deepStrictEqual(summary.failed, []);
+  assert.strictEqual(summary.refused.length, 1);
+  assert.strictEqual(summary.healthy, true);
+});

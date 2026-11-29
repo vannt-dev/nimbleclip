@@ -22,16 +22,44 @@ const zlib = require('zlib');
 const PORT = Number(process.env.FIXTURE_PORT || 8097);
 const FIXTURE_DIR = path.join(__dirname, '.fixtures');
 const FIXTURE_FILE = path.join(FIXTURE_DIR, 'sample.mp4');
-const SAMPLE_URL = 'https://download.samplelib.com/mp4/sample-5s.mp4';
+// The first address is where the file lives now; the second is the old host, which redirects
+// to it. Neither answers from GitHub's runners (2026-11-29), so the last one is a CC0 video
+// that MDN keeps on GitHub. Any real MP4 does for the tests. FIXTURE_SAMPLE_URL replaces all.
+const SAMPLE_URLS = process.env.FIXTURE_SAMPLE_URL
+  ? [process.env.FIXTURE_SAMPLE_URL]
+  : [
+      'https://samplelib.com/mp4/sample-5s.mp4',
+      'https://download.samplelib.com/mp4/sample-5s.mp4',
+      'https://raw.githubusercontent.com/mdn/interactive-examples/main/live-examples/media/cc0-videos/flower.mp4',
+    ];
+const SAMPLE_ATTEMPTS = 3;
+const SAMPLE_TIMEOUT_MS = 9000;
+
+/** The sample's bytes from the first address that answers; each one is tried a few times. */
+async function downloadSample() {
+  let lastError;
+  for (let attempt = 1; attempt <= SAMPLE_ATTEMPTS; attempt++) {
+    for (const url of SAMPLE_URLS) {
+      try {
+        const response = await fetch(url, { signal: AbortSignal.timeout(SAMPLE_TIMEOUT_MS) });
+        if (!response.ok) throw new Error(`sample download failed: ${response.status}`);
+        return Buffer.from(await response.arrayBuffer());
+      } catch (error) {
+        lastError = error;
+        process.stdout.write(`
+  ${url}: ${error.message} (attempt ${attempt}) `);
+      }
+    }
+  }
+  throw lastError;
+}
 
 async function ensureFixture() {
   if (fs.existsSync(FIXTURE_FILE) && fs.statSync(FIXTURE_FILE).size > 0) return;
 
   fs.mkdirSync(FIXTURE_DIR, { recursive: true });
-  process.stdout.write(`Downloading sample video from ${SAMPLE_URL} ... `);
-  const response = await fetch(SAMPLE_URL);
-  if (!response.ok) throw new Error(`sample download failed: ${response.status}`);
-  const bytes = Buffer.from(await response.arrayBuffer());
+  process.stdout.write(`Downloading sample video from ${SAMPLE_URLS[0]} ... `);
+  const bytes = await downloadSample();
 
   // Reject anything that is not actually an MP4; an error page saved as .mp4
   // would make the gallery test fail for the wrong reason.
