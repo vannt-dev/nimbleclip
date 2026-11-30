@@ -1,24 +1,78 @@
+# Runs the app on an iOS simulator and builds an unsigned .ipa, by hand only:
+# macOS runners are few and shared. Nothing here is released. The .ipa has not
+# been run on a device (there is none to run it on), because a simulator cannot
+# run the release build; see README, "iOS".
 name: iOS trial
 
 on:
   push:
     branches: [ci/ios-trial]
+  workflow_dispatch:
+
+concurrency:
+  group: ios-trial-${{ github.ref }}
+  cancel-in-progress: false
 
 permissions:
   contents: read
 
 jobs:
-  probe:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-15-intel, macos-15, macos-26]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 10
+  simulator:
+    name: Simulator checks
+    runs-on: macos-26
+    timeout-minutes: 60
     steps:
-      - run: |
-          uname -m; ls -d /Applications/Xcode*
-          xcodebuild -version
-          xcrun simctl list runtimes
-          xcrun simctl list devices available
-          test -d /Applications/Xcode_26.3.app && DEVELOPER_DIR=/Applications/Xcode_26.3.app/Contents/Developer xcrun simctl list runtimes
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/fetch-core
+        with:
+          deploy-key: ${{ secrets.CORE_DEPLOY_KEY }}
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: '3.47.0'
+          channel: stable
+          cache: true
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - run: flutter pub get
+      - name: Run the simulator checks
+        run: bash tool/run_ios_simulator_ci.sh
+      - name: Keep screenshots and logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-simulator
+          path: build/ios-trial
+          retention-days: 14
+          if-no-files-found: warn
+
+  ipa:
+    name: Unsigned .ipa
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/fetch-core
+        with:
+          deploy-key: ${{ secrets.CORE_DEPLOY_KEY }}
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: '3.47.0'
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Build the app without signing
+        run: flutter build ios --release --no-codesign
+      - name: Check the app and pack it
+        run: bash tool/package_unsigned_ipa.sh
+      - name: Keep the .ipa
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-unsigned-not-device-tested
+          path: build/ios-ipa
+          retention-days: 14
+          if-no-files-found: error
