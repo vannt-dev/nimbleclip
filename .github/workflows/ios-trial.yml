@@ -1,0 +1,24 @@
+name: iOS trial
+
+on:
+  push:
+    branches: [ci/ios-trial]
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15-intel, macos-15, macos-26]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - run: |
+          uname -m; ls -d /Applications/Xcode*
+          xcodebuild -version
+          xcrun simctl list runtimes
+          xcrun simctl list devices available
+          test -d /Applications/Xcode_26.3.app && DEVELOPER_DIR=/Applications/Xcode_26.3.app/Contents/Developer xcrun simctl list runtimes
