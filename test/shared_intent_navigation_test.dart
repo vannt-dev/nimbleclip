@@ -100,6 +100,16 @@ void main() {
     expect(_visibleTab(tester), HomeScreen);
   });
 
+  testWidgets('iOS, which has no share events, is only asked', (tester) async {
+    queueSharedText('https://www.facebook.com/share/AbCdEf/');
+    await tester.pumpWidget(host());
+    await tester.pump();
+    await tester.pump();
+
+    expect(tester.takeException(), isNull);
+    expect(_visibleTab(tester), HomeScreen);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
   testWidgets('a tab the reader chose is left alone without a share', (
     tester,
   ) async {

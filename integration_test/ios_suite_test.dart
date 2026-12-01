@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gal/gal.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:nimble_clip/core/utils/platform_file.dart';
 import 'package:nimble_clip/l10n/generated/app_localizations.dart';
@@ -9,8 +10,10 @@ import 'package:nimble_clip/models/download_task.dart';
 import 'package:nimble_clip/models/video_platform.dart';
 import 'package:nimble_clip/services/background_download_service.dart';
 import 'package:nimble_clip/services/background_stream_pairs.dart';
+import 'package:nimble_clip/services/download_history_repository.dart';
 import 'package:nimble_clip/services/download_service.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:video_player/video_player.dart';
 
 /// Checks of the storage, download and Photos paths on an iOS simulator.
@@ -95,6 +98,31 @@ void main() {
       await probe.writeAsString('ok');
       expect(await probe.readAsString(), 'ok');
       await probe.delete();
+    });
+
+    // The folder before an update, as iOS names it; see container.log of
+    // tool/run_ios_simulator_ci.sh for the move itself.
+    test('a file saved before the app was moved is found', () async {
+      final file = File('$downloadDir/moved_probe.mp4');
+      await file.writeAsString('ok');
+      final stored = file.path.replaceFirst(
+        RegExp(r'/Application/[^/]+/'),
+        '/Application/00000000-0000-0000-0000-000000000000/',
+      );
+      expect(File(stored).existsSync(), isFalse);
+      final task = fixtureTask(id: 'aaaaaa07-move', title: 'Moved')
+        ..status = DownloadStatus.completed
+        ..filePath = stored;
+
+      SharedPreferences.setMockInitialValues({});
+      await SharedPreferencesDownloadHistoryRepository().saveHistory([
+        task.toJson(),
+      ]);
+      final loaded = await SharedPreferencesDownloadHistoryRepository()
+          .loadHistory();
+      expect(loaded.single.filePath, file.path);
+      expect(File(loaded.single.filePath!).existsSync(), isTrue);
+      await file.delete();
     });
 
     test('reports and clears the download directory', () async {
@@ -295,6 +323,12 @@ void main() {
     }, timeout: limit);
 
     test('a picture is saved to an album, twice', () async {
+      // A prompt nobody answers would hold the test up until it times out.
+      expect(
+        await Gal.hasPermission(toAlbum: true),
+        isTrue,
+        reason: 'the simulator did not take the Photos access given to it',
+      );
       for (var i = 0; i < 2; i++) {
         expect(
           await PlatformFileHelper.saveToGallery(

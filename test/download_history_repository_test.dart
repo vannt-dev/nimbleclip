@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:nimble_clip/core/utils/relocated_path.dart';
 import 'package:nimble_clip/models/download_task.dart';
 import 'package:nimble_clip/models/video_metadata.dart' show MediaKind;
 import 'package:nimble_clip/models/video_platform.dart';
@@ -114,6 +115,53 @@ void main() {
 
     final loaded = await repository.loadHistory();
     expect(loaded.map((task) => task.id), ['a', 'b']);
+  });
+
+  group('where the system moved the app folder', () {
+    const before = '/private/var/Data/Application/AAAA/Documents/NimbleClip';
+    const now = '/private/var/Data/Application/BBBB/Documents/NimbleClip';
+
+    Map<String, dynamic> saved(String id, String? path) => {
+      ...receipt(id),
+      'filePath': path,
+    };
+
+    test('history and receipts lead to the files where they are now', () async {
+      final repository = SharedPreferencesDownloadHistoryRepository(
+        movableDirectory: () async => now,
+      );
+      await repository.saveHistory([
+        saved('a', '$before/a.mp4'),
+        saved('b', null),
+        saved('c', '/elsewhere/c.mp4'),
+      ]);
+      await repository.saveDownloadReceipt(saved('a', '$before/a.mp4'));
+
+      expect((await repository.loadHistory()).map((task) => task.filePath), [
+        '$now/a.mp4',
+        null,
+        '/elsewhere/c.mp4',
+      ]);
+      expect(
+        (await repository.loadDownloadReceipts()).single.filePath,
+        '$now/a.mp4',
+      );
+    });
+
+    test('a folder that cannot be asked for costs no history', () async {
+      final repository = SharedPreferencesDownloadHistoryRepository(
+        movableDirectory: () async => throw StateError('no folder'),
+      );
+      await repository.saveHistory([saved('a', '$before/a.mp4')]);
+
+      final loaded = await repository.loadHistory();
+      expect(loaded.single.filePath, '$before/a.mp4');
+    });
+
+    test('a path already in the folder, or in none, stays', () {
+      expect(relocateDownloadPath('$now/a.mp4', now), '$now/a.mp4');
+      expect(relocateDownloadPath('$before/a.mp4', '/other'), '$before/a.mp4');
+    });
   });
 
   test('a corrupt store reads as empty rather than throwing', () async {

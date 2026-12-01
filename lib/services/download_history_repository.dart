@@ -1,8 +1,11 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/constants/app_constants.dart';
+import '../core/utils/platform_file.dart';
+import '../core/utils/relocated_path.dart';
 import '../models/download_task.dart';
 
 /// Persistence for download history and completion receipts.
@@ -23,7 +26,18 @@ abstract interface class DownloadHistoryRepository {
 
 class SharedPreferencesDownloadHistoryRepository
     implements DownloadHistoryRepository {
-  SharedPreferencesDownloadHistoryRepository();
+  /// [movableDirectory] tells where the download folder is now, on a system
+  /// that may move it, and null where stored paths stay good.
+  SharedPreferencesDownloadHistoryRepository({
+    Future<String?> Function()? movableDirectory,
+  }) : _movableDirectory = movableDirectory ?? _defaultMovableDirectory;
+
+  final Future<String?> Function() _movableDirectory;
+
+  static Future<String?> _defaultMovableDirectory() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.iOS) return null;
+    return PlatformFileHelper.getDownloadDirectoryPath();
+  }
 
   static const int _maximumReceipts = 500;
 
@@ -48,7 +62,9 @@ class SharedPreferencesDownloadHistoryRepository
   Future<List<DownloadTask>> loadHistory() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      return _decodeTasks(prefs.getString(AppConstants.keyDownloadHistory));
+      return await _tasksFrom(
+        _decodeRecords(prefs.getString(AppConstants.keyDownloadHistory)),
+      );
     } catch (_) {
       return [];
     }
@@ -56,10 +72,8 @@ class SharedPreferencesDownloadHistoryRepository
 
   @override
   Future<List<DownloadTask>> loadDownloadReceipts() async {
-    final cached = await _receipts();
-    return cached
-        .map((entry) => DownloadTask.fromJson(entry))
-        .toList(growable: false);
+    // A copy: a receipt may be saved or removed while the folder is asked for.
+    return _tasksFrom([...await _receipts()]);
   }
 
   @override
@@ -117,10 +131,23 @@ class SharedPreferencesDownloadHistoryRepository
     } catch (_) {}
   }
 
-  List<DownloadTask> _decodeTasks(String? raw) {
-    return _decodeRecords(
-      raw,
-    ).map(DownloadTask.fromJson).toList(growable: false);
+  Future<List<DownloadTask>> _tasksFrom(
+    List<Map<String, dynamic>> records,
+  ) async {
+    final tasks = records.map(DownloadTask.fromJson).toList(growable: false);
+    if (tasks.isEmpty) return tasks;
+    String? directory;
+    try {
+      directory = await _movableDirectory();
+    } catch (_) {
+      // The records are worth more than their paths.
+    }
+    if (directory == null) return tasks;
+    for (final task in tasks) {
+      final path = task.filePath;
+      if (path != null) task.filePath = relocateDownloadPath(path, directory);
+    }
+    return tasks;
   }
 
   List<Map<String, dynamic>> _decodeRecords(String? raw) {

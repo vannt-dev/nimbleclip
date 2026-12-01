@@ -67,21 +67,26 @@ class PlatformFileHelper {
       return _saveToMediaStore(filePath, isImage ? 'image' : 'video', folder);
     }
     try {
-      final hasAccess = await Gal.hasPermission();
-      if (!hasAccess) {
-        final granted = await Gal.requestPermission();
-        if (!granted) return false;
-      }
+      // Adding to an album needs more than adding to the library. Refused
+      // that, the file is still saved, outside the album.
+      final album = folder != null && await _photosAccess(toAlbum: true)
+          ? folder
+          : null;
+      if (album == null && !await _photosAccess(toAlbum: false)) return false;
       if (isImage) {
-        await Gal.putImage(filePath, album: folder);
+        await Gal.putImage(filePath, album: album);
       } else {
-        await Gal.putVideo(filePath, album: folder);
+        await Gal.putVideo(filePath, album: album);
       }
       return true;
     } catch (_) {
       return false;
     }
   }
+
+  static Future<bool> _photosAccess({required bool toAlbum}) async =>
+      await Gal.hasPermission(toAlbum: toAlbum) ||
+      await Gal.requestPermission(toAlbum: toAlbum);
 
   static Future<bool> _saveAudioToLibrary(
     String filePath,
