@@ -5,8 +5,6 @@
 name: iOS trial
 
 on:
-  push:
-    branches: [ci/ios-trial]
   workflow_dispatch:
 
 concurrency:
