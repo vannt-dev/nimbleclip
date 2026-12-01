@@ -25,6 +25,7 @@ class _FakeRenderer implements SlideshowRenderer {
     this.failWith,
     this.reportProgress = const [],
     this.blockUntilCancelled = false,
+    this.progressGate,
   });
 
   @override
@@ -42,6 +43,10 @@ class _FakeRenderer implements SlideshowRenderer {
   /// Waits for a cancel instead of returning, so the cancel path can be driven
   /// deterministically rather than raced against a fast fake.
   final bool blockUntilCancelled;
+
+  /// When given, no progress is reported until it completes, so a test can
+  /// start listening first however slowly the machine gets there.
+  final Completer<void>? progressGate;
 
   int calls = 0;
   final List<String> cancelledIds = [];
@@ -84,6 +89,7 @@ class _FakeRenderer implements SlideshowRenderer {
     lastPerImage = perImage;
     final failure = failWith;
     if (failure != null) throw SlideshowException(failure);
+    await progressGate?.future;
     for (final fraction in reportProgress) {
       onProgress?.call(fraction);
       await Future<void>.delayed(Duration.zero);
@@ -375,7 +381,11 @@ void main() {
   test('a render reports its progress onto the task', () async {
     // Without this the row sits at zero for the whole encode and then jumps to
     // done, which on a long post is indistinguishable from a hang.
-    final renderer = _FakeRenderer(reportProgress: const [0.25, 0.5, 1.0]);
+    final listening = Completer<void>();
+    final renderer = _FakeRenderer(
+      reportProgress: const [0.25, 0.5, 1.0],
+      progressGate: listening,
+    );
     final downloader = provider(renderer);
     final seen = <double>[];
 
@@ -388,6 +398,7 @@ void main() {
     downloader.allTasks.single.addListener(() {
       seen.add(downloader.allTasks.single.progress);
     });
+    listening.complete();
     await _waitUntil(
       () =>
           downloader.allTasks.any((t) => t.status == DownloadStatus.completed),
