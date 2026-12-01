@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
@@ -21,10 +22,15 @@ class SharedIntentProvider extends ChangeNotifier with WidgetsBindingObserver {
   String? get pendingText => _pendingText;
 
   void _initialize() {
-    _subscription = _events.receiveBroadcastStream().listen(
-      (value) => _accept(value?.toString()),
-      onError: (_) {},
-    );
+    // Only Android tells of a share while the app is running. On iOS the app
+    // is opened for one and asks, and asking a platform without the channel
+    // is reported as an error.
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+      _subscription = _events.receiveBroadcastStream().listen(
+        (value) => _accept(value?.toString()),
+        onError: (_) {},
+      );
+    }
     unawaited(_poll());
   }
 

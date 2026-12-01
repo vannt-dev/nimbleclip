@@ -6,6 +6,18 @@ uses [Semantic Versioning](https://semver.org/) and release tags in the form
 
 ## [Unreleased]
 
+- iOS: the app can be installed again; its Share Extension was incomplete and
+  the system refused the whole app.
+- iOS: downloads in the list are found after an update of the app, which may
+  move its folder.
+- iOS: saving into a **Save folder** album asks for the Photos access an album
+  needs. Refused, the file is saved to Photos outside the album.
+- iOS: opening the app from the share sheet no longer reports an error for the
+  share events only Android sends.
+
+The iOS build was run on a simulator only, not on an iPhone, and no iOS file
+is published.
+
 ## [1.19.2] - 2026-11-27
 
 - Updated the libraries the app is built with to their latest compatible

@@ -526,6 +526,12 @@ NimbleClip declares photo-library usage descriptions for saving downloaded
 media. App Transport Security exceptions are configured for remote media
 streams that do not support the default policy.
 
+No iOS file is published, and the iOS build has not been run on an iPhone. The
+**iOS trial** workflow, started by hand, runs the app on an iOS simulator
+(storage, downloads, Photos, the share address, an update in place) and packs
+an unsigned `.ipa` as a workflow artifact. A simulator runs debug builds only,
+so that `.ipa` is checked but not run. The share sheet itself is not covered.
+
 ## Continuous integration
 
 The GitHub Actions workflow runs on every pull request and every push to
