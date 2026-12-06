@@ -6,6 +6,11 @@ uses [Semantic Versioning](https://semver.org/) and release tags in the form
 
 ## [Unreleased]
 
+## [1.19.3] - 2026-12-06
+
+- Flickr: single photos and videos download again. Since early December
+  they failed with "Flickr is unavailable" after a change on Flickr's side;
+  albums were not affected.
 - iOS: the app can be installed again; its Share Extension was incomplete and
   the system refused the whole app.
 - iOS: downloads in the list are found after an update of the app, which may
