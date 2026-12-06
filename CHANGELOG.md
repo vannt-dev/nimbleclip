@@ -6,6 +6,9 @@ uses [Semantic Versioning](https://semver.org/) and release tags in the form
 
 ## [Unreleased]
 
+- Copy caption: a button beside the title on the result card copies the
+  post's caption, or its title when it has no caption.
+
 ## [1.19.3] - 2026-12-06
 
 - Flickr: single photos and videos download again. Since early December

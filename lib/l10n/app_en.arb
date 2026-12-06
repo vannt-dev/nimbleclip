@@ -312,4 +312,6 @@
   ,"noMatchingDownloads": "No matching downloads"
   ,"noMatchingDownloadsDescription": "Try other words or another type."
   ,"clearFilters": "Clear filters"
+  ,"copyCaption": "Copy caption"
+  ,"captionCopied": "Caption copied"
 }

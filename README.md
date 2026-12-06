@@ -67,6 +67,9 @@ flowchart LR
 - Parses large posts on a background isolate, so the interface keeps responding
   while a link whose page embeds megabytes of inline data is analyzed.
 - Extracts available video, audio, and image options before downloading.
+- Copies a post's caption from the result card (the copy button beside the
+  title): the caption, or the title when the post has none. The button is
+  hidden when the post has no text.
 - Shows carousel thumbnails in a lazy full-screen picker, with preview,
   select-all, and multi-image download for supported Facebook, Instagram,
   Threads, TikTok, and X posts.
