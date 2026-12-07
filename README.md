@@ -109,6 +109,13 @@ flowchart LR
   few seconds, leaves the download as it was. Turning it on sends the title,
   uploader name and length of each audio download to lrclib.net. Not in the
   Web build.
+- Writes the title, artist (the uploader) and cover picture into downloaded
+  MP3 and M4A audio (Settings → **Add title, artist and cover to audio**, on
+  by default), so music players show them. Details the file already carries
+  are kept; only missing ones are added. Best effort: a cover that cannot be
+  fetched leaves just the text, and a file that cannot be tagged stays as it
+  was downloaded. WebM and other formats are left untagged. Not in the Web
+  build.
 - Uses one shared download queue with a configurable limit of one to five
   concurrent transfers, so separate batches cannot overload the device or
   network.

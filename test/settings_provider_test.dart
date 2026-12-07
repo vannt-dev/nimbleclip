@@ -66,6 +66,20 @@ void main() {
     expect(restored.saveLyrics, isTrue);
   });
 
+  test('Audio tagging is on by default and remembered', () async {
+    final provider = SettingsProvider();
+    await provider.initialized;
+    expect(provider.tagAudioFiles, isTrue);
+
+    await provider.setTagAudioFiles(false);
+
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getBool(AppConstants.keyTagAudioFiles), isFalse);
+    final restored = SettingsProvider();
+    await restored.initialized;
+    expect(restored.tagAudioFiles, isFalse);
+  });
+
   test('Quick download is off by default, remembered and sets the share '
       'entry', () async {
     final entry = _RecordingShareEntry();

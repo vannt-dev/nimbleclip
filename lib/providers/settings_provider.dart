@@ -25,6 +25,7 @@ class SettingsProvider extends ChangeNotifier {
   bool _wifiOnlyDownloads = false;
   bool _convertAudioToMp3 = false;
   bool _saveLyrics = false;
+  bool _tagAudioFiles = true;
   bool _saveSubtitles = false;
   bool _quickShareDownload = false;
   String? _saveFolderName;
@@ -44,6 +45,10 @@ class SettingsProvider extends ChangeNotifier {
   /// Whether lyrics are looked up on lrclib.net for audio downloads and saved
   /// beside them. Off unless chosen: it sends track names to that service.
   bool get saveLyrics => _saveLyrics;
+
+  /// Whether audio downloads get their title, artist and cover written into
+  /// the file, for music players. On unless turned off.
+  bool get tagAudioFiles => _tagAudioFiles;
 
   /// Whether video downloads get their subtitles as an `.srt` file beside
   /// them, when the source has some. Off unless chosen.
@@ -101,6 +106,7 @@ class SettingsProvider extends ChangeNotifier {
     _convertAudioToMp3 =
         prefs.getBool(AppConstants.keyConvertAudioToMp3) ?? false;
     _saveLyrics = prefs.getBool(AppConstants.keySaveLyrics) ?? false;
+    _tagAudioFiles = prefs.getBool(AppConstants.keyTagAudioFiles) ?? true;
     _saveSubtitles = prefs.getBool(AppConstants.keySaveSubtitles) ?? false;
     _quickShareDownload =
         prefs.getBool(AppConstants.keyQuickShareDownload) ?? false;
@@ -213,6 +219,13 @@ class SettingsProvider extends ChangeNotifier {
     notifyListeners();
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(AppConstants.keySaveLyrics, value);
+  }
+
+  Future<void> setTagAudioFiles(bool value) async {
+    _tagAudioFiles = value;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(AppConstants.keyTagAudioFiles, value);
   }
 
   Future<void> setSaveSubtitles(bool value) async {

@@ -939,4 +939,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get captionCopied => 'Caption copied';
+
+  @override
+  String get tagAudioFiles => 'Add title, artist and cover to audio';
+
+  @override
+  String get tagAudioFilesDescription =>
+      'Writes them into downloaded MP3 and M4A files so music players show them';
 }

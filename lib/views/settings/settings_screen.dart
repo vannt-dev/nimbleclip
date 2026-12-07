@@ -341,6 +341,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 // The web build keeps no files of its own to put lyrics beside.
                 if (!kIsWeb) ...[
                   SwitchListTile(
+                    key: const Key('tag_audio_files_switch'),
+                    secondary: const Icon(
+                      Icons.album_rounded,
+                      color: AppColors.primary,
+                    ),
+                    title: Text(l10n.tagAudioFiles),
+                    subtitle: Text(
+                      l10n.tagAudioFilesDescription,
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                    value: settings.tagAudioFiles,
+                    onChanged: settings.setTagAudioFiles,
+                  ),
+                  const Divider(height: 1),
+                  SwitchListTile(
                     key: const Key('save_lyrics_switch'),
                     secondary: const Icon(
                       Icons.lyrics_rounded,

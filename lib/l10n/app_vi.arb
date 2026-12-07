@@ -252,4 +252,6 @@
   ,"clearFilters": "Xóa bộ lọc"
   ,"copyCaption": "Sao chép chú thích"
   ,"captionCopied": "Đã sao chép chú thích"
+  ,"tagAudioFiles": "Thêm tên bài, nghệ sĩ và ảnh bìa vào âm thanh"
+  ,"tagAudioFilesDescription": "Ghi vào tệp MP3 và M4A đã tải để trình phát nhạc hiển thị"
 }
