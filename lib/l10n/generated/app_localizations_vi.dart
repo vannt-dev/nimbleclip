@@ -931,4 +931,10 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get clearFilters => 'Xóa bộ lọc';
+
+  @override
+  String get copyCaption => 'Sao chép chú thích';
+
+  @override
+  String get captionCopied => 'Đã sao chép chú thích';
 }

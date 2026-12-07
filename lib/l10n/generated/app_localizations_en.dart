@@ -933,4 +933,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get clearFilters => 'Clear filters';
+
+  @override
+  String get copyCaption => 'Copy caption';
+
+  @override
+  String get captionCopied => 'Caption copied';
 }

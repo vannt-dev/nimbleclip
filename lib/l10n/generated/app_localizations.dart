@@ -1597,6 +1597,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Clear filters'**
   String get clearFilters;
+
+  /// No description provided for @copyCaption.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy caption'**
+  String get copyCaption;
+
+  /// No description provided for @captionCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Caption copied'**
+  String get captionCopied;
 }
 
 class _AppLocalizationsDelegate
