@@ -6,12 +6,12 @@ uses [Semantic Versioning](https://semver.org/) and release tags in the form
 
 ## [Unreleased]
 
-- Copy caption: a button beside the title on the result card copies the
-  post's caption, or its title when it has no caption.
 - Failed links: a link that could not be read, pasted or shared to Quick
   download, is kept on the home screen under **Failed links** with a
   **Retry** button, instead of being lost. Up to 10 are kept; a link leaves
   the list once it is read, or by its remove button.
+- Copy caption: a button beside the title on the result card copies the
+  post's caption, or its title when it has no caption.
 
 ## [1.19.3] - 2026-12-06
 

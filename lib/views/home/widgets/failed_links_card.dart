@@ -25,11 +25,8 @@ class FailedLinksCard extends StatelessWidget {
   final List<FailedLink> links;
   final void Function(String url) onRetry;
 
-  static const _visibleCount = 5;
-
   @override
   Widget build(BuildContext context) {
-    final visible = links.take(_visibleCount).toList();
     final history = context.read<AnalysisHistoryProvider>();
     return Card(
       key: const ValueKey('failed-links-card'),
@@ -57,7 +54,7 @@ class FailedLinksCard extends StatelessWidget {
               ],
             ),
           ),
-          for (final link in visible)
+          for (final link in links)
             ListTile(
               leading: PlatformIcon(UrlHelper.detectPlatform(link.url)),
               title: Text(

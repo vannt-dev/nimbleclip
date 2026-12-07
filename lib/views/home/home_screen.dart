@@ -138,6 +138,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           preferredQuality: preferred,
           l10n: context.l10n,
         );
+        if (!mounted) return;
         if (ok && extractor.metadata != null) {
           await history.add(extractor.metadata!);
           // Read under another address than the one pasted, the pasted one
