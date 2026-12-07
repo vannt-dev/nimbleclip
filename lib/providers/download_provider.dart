@@ -27,6 +27,8 @@ import '../services/background_download_service.dart';
 import '../services/download_history_repository.dart';
 import '../services/async_work_queue.dart';
 import '../services/audio/audio_converter.dart';
+import '../services/audio/audio_tagger.dart';
+import '../services/audio/audio_tags.dart';
 import '../services/keep_alive.dart';
 import '../services/lyrics/lrclib_client.dart';
 import '../services/lyrics/lyrics_file.dart';
@@ -52,6 +54,7 @@ class DownloadProvider extends ChangeNotifier {
     DashFetcher? dashFetcher,
     ConnectionMonitor? connectionMonitor,
     AudioConverter? audioConverter,
+    AudioTagger? audioTagger,
     LyricsSource? lyricsSource,
     ProcessKeepAlive? keepAlive,
     Duration keepAliveLinger = const Duration(seconds: 3),
@@ -61,6 +64,7 @@ class DownloadProvider extends ChangeNotifier {
        _keepAliveLinger = keepAliveLinger,
        _connectionMonitor = connectionMonitor ?? PlatformConnectionMonitor(),
        _audioConverter = audioConverter ?? createAudioConverter(),
+       _audioTagger = audioTagger ?? createAudioTagger(),
        // ignore: prefer_initializing_formals, the parameter is public, the field is not
        _lyricsSource = lyricsSource,
        _streamFetcher = streamFetcher ?? _defaultStreamFetcher,
@@ -137,6 +141,7 @@ class DownloadProvider extends ChangeNotifier {
   }
 
   final AudioConverter _audioConverter;
+  final AudioTagger _audioTagger;
 
   /// Ids of audio downloads being converted to MP3, so `cancelTask` knows the
   /// converter is the one to stop.
@@ -151,6 +156,10 @@ class DownloadProvider extends ChangeNotifier {
 
   /// The Save lyrics setting. Read when an audio download finishes.
   bool saveLyrics = false;
+
+  /// The setting that writes title, artist and cover into audio files. Read
+  /// when an audio download finishes.
+  bool tagAudioFiles = true;
 
   /// The Save subtitles setting. Read when a video download finishes.
   bool saveSubtitles = false;
@@ -895,6 +904,7 @@ class DownloadProvider extends ChangeNotifier {
       // Sound joined from a stream is converted like a fetched download, so
       // the setting means the same whichever way a track arrived.
       if (_wantsMp3(task)) await _convertToMp3(task, l10n);
+      await _tagAudio(task);
       await _saveLyrics(task, l10n);
       if (isMerge && autoSaveToGallery) await _autoSaveAudio(task);
       if (isMerge && task.isSavedToGallery) {
@@ -1291,6 +1301,7 @@ class DownloadProvider extends ChangeNotifier {
     if (task.status == DownloadStatus.completed && _wantsMp3(task)) {
       await _convertToMp3(task, l10n);
     }
+    await _tagAudio(task);
     await _saveLyrics(task, l10n);
     await _saveSubtitles(task, l10n);
     if (options.autoSaveToGallery) await _autoSaveAudio(task);
@@ -1363,6 +1374,47 @@ class DownloadProvider extends ChangeNotifier {
       return;
     }
     await saveToGalleryManually(task).catchError((_) => false);
+  }
+
+  /// Writes the title, uploader and cover into a finished audio download, so
+  /// music players show them.
+  ///
+  /// Runs after any MP3 conversion and before the Music library gets its
+  /// copy, so the copy there carries them. Best effort: a file that cannot be
+  /// tagged stays exactly as it was downloaded, with no note on the task.
+  Future<void> _tagAudio(DownloadTask task) async {
+    final path = task.filePath;
+    if (!tagAudioFiles ||
+        !_audioTagger.isSupported ||
+        !task.isAudioOnly ||
+        task.status != DownloadStatus.completed ||
+        path == null) {
+      return;
+    }
+    try {
+      final tagged = await _audioTagger.tag(
+        path,
+        AudioTagRequest(
+          title: task.title,
+          artist: task.author,
+          coverUrl: task.thumbnailUrl,
+        ),
+        // Removed or replaced while the cover was fetched: the file is not
+        // to be brought back.
+        stillWanted: () =>
+            task.status == DownloadStatus.completed &&
+            task.filePath == path &&
+            _tasks.contains(task),
+      );
+      if (!tagged) return;
+      final size = await File(path).length();
+      task
+        ..totalBytes = size
+        ..receivedBytes = size;
+    } catch (error) {
+      // The download is whole either way; a tag is never worth failing it.
+      debugPrint('Audio not tagged: $error');
+    }
   }
 
   /// Looks up lyrics for a finished audio download and writes them beside

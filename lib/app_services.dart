@@ -60,4 +60,5 @@ DownloadProvider applyDownloadSettings(
   ..wifiOnlyDownloads = settings.wifiOnlyDownloads
   ..convertAudioToMp3 = settings.convertAudioToMp3
   ..saveLyrics = settings.saveLyrics
+  ..tagAudioFiles = settings.tagAudioFiles
   ..saveSubtitles = settings.saveSubtitles;

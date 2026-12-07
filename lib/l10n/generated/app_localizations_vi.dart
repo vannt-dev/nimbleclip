@@ -937,4 +937,11 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get captionCopied => 'Đã sao chép chú thích';
+
+  @override
+  String get tagAudioFiles => 'Thêm tên bài, nghệ sĩ và ảnh bìa vào âm thanh';
+
+  @override
+  String get tagAudioFilesDescription =>
+      'Ghi vào tệp MP3 và M4A đã tải để trình phát nhạc hiển thị';
 }

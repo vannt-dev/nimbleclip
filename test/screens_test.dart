@@ -468,6 +468,33 @@ void main() {
       expect(settings.autoSaveGallery, isNot(before));
     });
 
+    testWidgets('Audio tagging is on and can be turned off', (tester) async {
+      useTallViewport(tester);
+      final settings = SettingsProvider();
+      await tester.pumpWidget(
+        _host(
+          const SettingsScreen(),
+          providers: [
+            ChangeNotifierProvider.value(value: settings),
+            ChangeNotifierProvider(
+              create: (_) =>
+                  DownloadProvider(downloadService: InertDownloadService()),
+            ),
+          ],
+        ),
+      );
+      await tester.pump();
+
+      final toggle = find.byKey(const Key('tag_audio_files_switch'));
+      expect(tester.widget<SwitchListTile>(toggle).value, isTrue);
+      expect(find.text('Add title, artist and cover to audio'), findsOneWidget);
+
+      await tester.tap(toggle);
+      await tester.pump();
+
+      expect(settings.tagAudioFiles, isFalse);
+    });
+
     testWidgets('Save lyrics is off and says where track names go', (
       tester,
     ) async {

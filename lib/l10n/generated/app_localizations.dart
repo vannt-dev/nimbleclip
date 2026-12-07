@@ -1609,6 +1609,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Caption copied'**
   String get captionCopied;
+
+  /// No description provided for @tagAudioFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Add title, artist and cover to audio'**
+  String get tagAudioFiles;
+
+  /// No description provided for @tagAudioFilesDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Writes them into downloaded MP3 and M4A files so music players show them'**
+  String get tagAudioFilesDescription;
 }
 
 class _AppLocalizationsDelegate

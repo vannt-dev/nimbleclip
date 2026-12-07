@@ -8,6 +8,11 @@ uses [Semantic Versioning](https://semver.org/) and release tags in the form
 
 - Copy caption: a button beside the title on the result card copies the
   post's caption, or its title when it has no caption.
+- New setting **Add title, artist and cover to audio** (on by default):
+  downloaded MP3 and M4A audio gets the track's title, its uploader as the
+  artist and its thumbnail as the cover written into the file, so music
+  players show them. Details a file already has are kept. A file that cannot
+  be tagged is kept exactly as it was downloaded. Not in the Web build.
 
 ## [1.19.3] - 2026-12-06
 
