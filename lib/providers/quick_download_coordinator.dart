@@ -113,6 +113,8 @@ class QuickDownloadCoordinator {
       } catch (error) {
         // Nobody is looking at a screen to see it went wrong otherwise.
         debugPrint('Quick download failed: $error');
+        final urls = UrlHelper.extractUrls(text);
+        if (urls.isNotEmpty) await _keepFailed(urls.first);
         await _channel.showMessage(
           l10n.quickDownloadUnreadable(l10n.unableToAnalyze),
         );
@@ -136,6 +138,9 @@ class QuickDownloadCoordinator {
 
     final read = await _read(urls.first, l10n);
     if (read case _Unread(:final outcome, :final message)) {
+      if (outcome == QuickDownloadOutcome.unreadable) {
+        await _keepFailed(urls.first);
+      }
       await _channel.showMessage(message);
       return outcome;
     }
@@ -202,6 +207,16 @@ class QuickDownloadCoordinator {
     }
     // Paused or cancelled from the notification: nothing to announce.
     return QuickDownloadOutcome.started;
+  }
+
+  /// Keeps [url] on the home screen's list of links to try again: the
+  /// message about it is gone in a few seconds. Never fails the share.
+  Future<void> _keepFailed(String url) async {
+    try {
+      await _history?.addFailed(url);
+    } catch (error) {
+      debugPrint('Failed link not kept: $error');
+    }
   }
 
   /// Reads [url] the way the home screen does, into an extractor of its own

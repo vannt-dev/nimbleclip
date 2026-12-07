@@ -500,6 +500,18 @@ abstract class AppLocalizations {
   /// **'Recent links'**
   String get recentLinks;
 
+  /// No description provided for @failedLinks.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed links'**
+  String get failedLinks;
+
+  /// No description provided for @removeFailedLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from the list'**
+  String get removeFailedLink;
+
   /// No description provided for @copyDiagnostics.
   ///
   /// In en, this message translates to:

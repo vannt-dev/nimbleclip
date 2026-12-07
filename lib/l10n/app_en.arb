@@ -93,6 +93,8 @@
   "queueAll": "Queue all ({count})",
   "@queueAll": {"placeholders": {"count": {"type": "int"}}},
   "recentLinks": "Recent links",
+  "failedLinks": "Failed links",
+  "removeFailedLink": "Remove from the list",
   "copyDiagnostics": "Copy diagnostics",
   "diagnosticsCopied": "Diagnostics copied",
   "preview": "Preview",

@@ -278,6 +278,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recentLinks => 'Recent links';
 
   @override
+  String get failedLinks => 'Failed links';
+
+  @override
+  String get removeFailedLink => 'Remove from the list';
+
+  @override
   String get copyDiagnostics => 'Copy diagnostics';
 
   @override
