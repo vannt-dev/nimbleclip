@@ -299,6 +299,30 @@ void main() {
     expect(channel.messages.single, startsWith('Could not download this link'));
   });
 
+  test('a link that cannot be read is kept to try again in the app', () async {
+    final history = AnalysisHistoryProvider();
+    final quick = coordinator(
+      registry: _FixtureRegistry(failure: Exception('This post is private')),
+      history: history,
+    );
+
+    expect(await quick.handle(_sharedText), QuickDownloadOutcome.unreadable);
+
+    expect(history.failedLinks.map((link) => link.url), [
+      _metadata.originalUrl,
+    ]);
+    expect(history.entries, isEmpty);
+  });
+
+  test('text without a link keeps nothing', () async {
+    final history = AnalysisHistoryProvider();
+    final quick = coordinator(history: history);
+
+    await quick.handle('no link here');
+
+    expect(history.failedLinks, isEmpty);
+  });
+
   test('the same link shared twice downloads once', () async {
     final quick = coordinator();
 

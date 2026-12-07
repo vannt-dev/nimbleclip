@@ -59,6 +59,10 @@ flowchart LR
   came from stays on screen.
 - Analyzes multiple pasted/shared links in one pass, queues their best media
   options together, and keeps the latest 20 analyzed links locally.
+- Keeps links that could not be read (pasted, in a batch, or shared to Quick
+  download) under **Failed links** on the home screen, up to 10, each with a
+  **Retry** and a remove button. A link leaves the list once it is read. A
+  download that fails stays in Downloads with its own Retry, as before.
 - Limits batch analysis to 20 links with three concurrent extractors, while
   allowing per-link quality selection, retry, and cancellation.
 - Expands a YouTube playlist link, or a SoundCloud playlist or album link,

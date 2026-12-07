@@ -275,6 +275,12 @@ class AppLocalizationsVi extends AppLocalizations {
   String get recentLinks => 'Liên kết gần đây';
 
   @override
+  String get failedLinks => 'Liên kết bị lỗi';
+
+  @override
+  String get removeFailedLink => 'Xóa khỏi danh sách';
+
+  @override
   String get copyDiagnostics => 'Sao chép chẩn đoán';
 
   @override

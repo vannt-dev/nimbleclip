@@ -19,6 +19,7 @@ import '../../services/slideshow/slideshow_renderer.dart';
 import '../player/video_player_screen.dart';
 import 'widgets/batch_results_card.dart';
 import 'widgets/download_feedback.dart';
+import 'widgets/failed_links_card.dart';
 import 'widgets/media_preview_dialog.dart';
 import 'widgets/how_to_guide_card.dart';
 import 'widgets/platform_badges.dart';
@@ -130,15 +131,20 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       // the batch path even when it is the only thing pasted.
       final isPlaylist = VideoExtractorProvider.isPlaylistLink(urls.first);
       if (urls.length == 1 && !isPlaylist) {
+        final history = context.read<AnalysisHistoryProvider>();
+        final url = UrlHelper.extractCleanUrl(urls.single);
         final ok = await extractor.analyzeUrl(
           urls.single,
           preferredQuality: preferred,
           l10n: context.l10n,
         );
-        if (ok && mounted && extractor.metadata != null) {
-          await context.read<AnalysisHistoryProvider>().add(
-            extractor.metadata!,
-          );
+        if (ok && extractor.metadata != null) {
+          await history.add(extractor.metadata!);
+          // Read under another address than the one pasted, the pasted one
+          // still has to leave the list of links to try again.
+          await history.removeFailed(url);
+        } else if (_failedToRead(extractor, url)) {
+          await history.addFailed(url);
         }
       } else {
         final results = await extractor.analyzeUrls(
@@ -152,10 +158,29 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         if (extractor.batchTruncated && !overLimit) _showBatchLimitNotice();
         final history = context.read<AnalysisHistoryProvider>();
         for (final result in results) {
-          if (result.metadata != null) await history.add(result.metadata!);
+          if (result.metadata != null) {
+            await history.add(result.metadata!);
+            await history.removeFailed(result.url);
+          } else if (result.error != null) {
+            await history.addFailed(result.url);
+          }
         }
       }
     }
+  }
+
+  /// Whether the analysis of [url] that just returned failed on its own
+  /// account: not a newer analysis taking over, not text that is no link.
+  static bool _failedToRead(VideoExtractorProvider extractor, String url) =>
+      !extractor.isAnalyzing &&
+      extractor.errorMessage != null &&
+      extractor.currentUrl == url &&
+      UrlHelper.isValidVideoUrl(url);
+
+  void _retryFailedLink(String url) {
+    _urlController.text = url;
+    if (_scrollController.hasClients) _scrollController.jumpTo(0);
+    unawaited(_onAnalyze());
   }
 
   void _showBatchLimitNotice() {
@@ -357,7 +382,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         .where((entry) => entry.url == url)
         .firstOrNull;
     if (result?.metadata != null) {
-      await context.read<AnalysisHistoryProvider>().add(result!.metadata!);
+      final history = context.read<AnalysisHistoryProvider>();
+      await history.add(result!.metadata!);
+      await history.removeFailed(url);
     }
   }
 
@@ -418,7 +445,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final extractor = context.watch<VideoExtractorProvider>();
     final sharedText = context.watch<SharedIntentProvider>().pendingText;
-    final history = context.watch<AnalysisHistoryProvider>().entries;
+    final historyProvider = context.watch<AnalysisHistoryProvider>();
+    final history = historyProvider.entries;
+    final failedLinks = historyProvider.failedLinks;
     if (sharedText != null) _consumeSharedIntent();
 
     return Scaffold(
@@ -605,6 +634,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     results: extractor.batchResults,
                     onRetry: (url) => unawaited(_retryBatchResult(url)),
                     onQueueAll: () => unawaited(_onStartBatchDownload()),
+                  ),
+                  const SizedBox(height: 20),
+                ],
+
+                // Above the guide: these are errands still open.
+                if (failedLinks.isNotEmpty) ...[
+                  FailedLinksCard(
+                    links: failedLinks,
+                    onRetry: _retryFailedLink,
                   ),
                   const SizedBox(height: 20),
                 ],

@@ -67,6 +67,8 @@
   "batchLimitReached": "Chỉ {count} liên kết đầu tiên được phân tích.",
   "queueAll": "Thêm tất cả vào hàng đợi ({count})",
   "recentLinks": "Liên kết gần đây",
+  "failedLinks": "Liên kết bị lỗi",
+  "removeFailedLink": "Xóa khỏi danh sách",
   "copyDiagnostics": "Sao chép chẩn đoán",
   "diagnosticsCopied": "Đã sao chép thông tin chẩn đoán",
   "preview": "Xem trước",

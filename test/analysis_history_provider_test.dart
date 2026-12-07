@@ -120,4 +120,65 @@ void main() {
     expect(raw, isNot(contains('metadata')));
     expect(raw, isNot(contains('downloadUrl')));
   });
+
+  group('failed links', () {
+    test('are kept newest first, once each, at most 10', () async {
+      final history = AnalysisHistoryProvider();
+      await history.ready;
+      for (var index = 0; index < 12; index++) {
+        await history.addFailed('https://example.com/$index');
+      }
+      await history.addFailed('https://example.com/5');
+
+      expect(history.failedLinks, hasLength(10));
+      expect(history.failedLinks.first.url, 'https://example.com/5');
+      expect(
+        history.failedLinks.where((link) => link.url.endsWith('/5')),
+        hasLength(1),
+      );
+      expect(
+        history.failedLinks.map((link) => link.url),
+        isNot(contains('https://example.com/0')),
+      );
+    });
+
+    test('are remembered after a restart', () async {
+      final first = AnalysisHistoryProvider();
+      await first.addFailed('https://example.com/a');
+
+      final restored = AnalysisHistoryProvider();
+      await restored.ready;
+      expect(restored.failedLinks.single.url, 'https://example.com/a');
+    });
+
+    test('a link read later leaves the list', () async {
+      final history = AnalysisHistoryProvider();
+      await history.addFailed('https://example.com/1');
+      await history.addFailed('https://example.com/2');
+
+      await history.add(metadata(1));
+
+      expect(history.failedLinks.map((link) => link.url), [
+        'https://example.com/2',
+      ]);
+    });
+
+    test('can be removed one by one or all at once', () async {
+      final history = AnalysisHistoryProvider();
+      await history.addFailed('https://example.com/1');
+      await history.addFailed('https://example.com/2');
+      await history.add(metadata(3));
+
+      await history.removeFailed('https://example.com/2');
+      expect(history.failedLinks.single.url, 'https://example.com/1');
+
+      await history.clearFailed();
+      expect(history.failedLinks, isEmpty);
+      // The recent links are a separate list.
+      expect(history.entries, hasLength(1));
+      final restored = AnalysisHistoryProvider();
+      await restored.ready;
+      expect(restored.failedLinks, isEmpty);
+    });
+  });
 }
