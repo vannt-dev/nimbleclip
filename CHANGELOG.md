@@ -6,6 +6,8 @@ uses [Semantic Versioning](https://semver.org/) and release tags in the form
 
 ## [Unreleased]
 
+## [1.20.0] - 2026-12-07
+
 - Failed links: a link that could not be read, pasted or shared to Quick
   download, is kept on the home screen under **Failed links** with a
   **Retry** button, instead of being lost. Up to 10 are kept; a link leaves
