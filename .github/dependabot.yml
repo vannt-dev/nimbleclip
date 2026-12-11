@@ -17,8 +17,8 @@ updates:
           - minor
           - patch
     ignore:
-      # 9.7.0 and 9.7.1 import dart:ffi on every platform, so the Web build
-      # fails (CI "Flutter quality and Web build"). Drop this once a fixed
-      # release is out.
+      # 9.7.1 imports dart:ffi on every platform, so the Web build fails
+      # (CI "Flutter quality and Web build" on #148). 9.7.0 is held too, as
+      # it was not tried. Drop this once a fixed release is out.
       - dependency-name: background_downloader
         versions: [">= 9.7.0, < 9.7.2"]
