@@ -586,6 +586,44 @@ class AppLocalizationsVi extends AppLocalizations {
   String get saveFolderSave => 'Lưu';
 
   @override
+  String get fileNameTemplate => 'Tên file';
+
+  @override
+  String get fileNameTemplateDefault => 'Mặc định: tên trang và một mã ngắn';
+
+  @override
+  String fileNameTemplateHint(String example) {
+    return 'Ví dụ $example';
+  }
+
+  @override
+  String fileNameTemplateFields(
+    String title,
+    String uploader,
+    String platform,
+    String id,
+    String date,
+  ) {
+    return '$title tiêu đề, $uploader người đăng, $platform trang, $id mã bài, $date ngày tải';
+  }
+
+  @override
+  String get fileNameTemplatePreview => 'Xem trước';
+
+  @override
+  String get fileNameTemplateNote =>
+      'Để trống để dùng tên mặc định. Chỉ áp dụng cho lượt tải mới: file đã lưu giữ nguyên tên. Tên đã dùng sẽ được thêm (2), (3)...';
+
+  @override
+  String get fileNameTemplateInvalidCharacters =>
+      'Tên file không được chứa / \\ : * ? \" < > |';
+
+  @override
+  String fileNameTemplateUnknownPlaceholder(String placeholder) {
+    return 'Không có trường $placeholder';
+  }
+
+  @override
   String get allowExternalServices => 'Cho phép dịch vụ trích xuất bên ngoài';
 
   @override

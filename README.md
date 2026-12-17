@@ -156,6 +156,13 @@ flowchart LR
   `Pictures/<name>`, `Movies/<name>` and `Music/<name>` on Android, an album of
   that name on iOS. Left empty, files go to the default places; files saved
   before keep their place.
+- Can name saved files by a template of your choice (Settings → **File name**),
+  such as `{uploader} - {title}`, with a preview of the result. Placeholders:
+  `{title}`, `{uploader}`, `{platform}`, `{id}` (the post's id) and `{date}`
+  (the day of the download). Characters a file name cannot hold are turned
+  into spaces, long names are shortened, and a name already used gets ` (2)`,
+  ` (3)`. Left empty, files keep the default names such as
+  `youtube_1a2b3c4d5e6f.mp4`; files saved before keep their names.
 - Keeps the Android MediaStore URI after Gallery export so media can still be
   opened or shared when the app-local cache copy is removed. Safe cache cleanup
   after Gallery export is enabled by default and can be changed in Settings.

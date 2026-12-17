@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../core/constants/app_constants.dart';
 import '../core/utils/external_service_policy.dart';
+import '../core/utils/file_name_template.dart';
 import '../core/utils/save_folder_name.dart';
 import '../services/quick_share_channel.dart';
 import '../services/storage_service.dart';
@@ -29,6 +30,7 @@ class SettingsProvider extends ChangeNotifier {
   bool _saveSubtitles = false;
   bool _quickShareDownload = false;
   String? _saveFolderName;
+  String? _fileNameTemplate;
 
   ThemeMode get themeMode => _themeMode;
   Locale? get locale => _locale;
@@ -60,9 +62,14 @@ class SettingsProvider extends ChangeNotifier {
 
   /// The folder saved files go into, or null for the default places.
   String? get saveFolderName => _saveFolderName;
+
+  /// The pattern new downloads are named by, such as `{uploader} - {title}`,
+  /// or null for the default names.
+  String? get fileNameTemplate => _fileNameTemplate;
   DownloadOptions get downloadOptions => DownloadOptions(
     autoSaveToGallery: autoSaveGallery,
     removeCacheAfterGallery: removeCacheAfterGallery,
+    fileNameTemplate: fileNameTemplate,
   );
   late final Future<void> initialized;
 
@@ -114,6 +121,11 @@ class SettingsProvider extends ChangeNotifier {
     // reinstall can leave it out of step with the saved choice.
     unawaited(_quickShare.setTargetEnabled(_quickShareDownload));
     _saveFolderName = prefs.getString(AppConstants.keySaveFolderName);
+    final template = prefs.getString(AppConstants.keyFileNameTemplate);
+    _fileNameTemplate =
+        template == null || FileNameTemplate.problemWith(template) != null
+        ? null
+        : FileNameTemplate.normalize(template);
     final languageCode = prefs.getString(AppConstants.keyLanguageCode);
     _locale = languageCode == null ? null : Locale(languageCode);
 
@@ -203,6 +215,24 @@ class SettingsProvider extends ChangeNotifier {
       await prefs.remove(AppConstants.keySaveFolderName);
     } else {
       await prefs.setString(AppConstants.keySaveFolderName, name);
+    }
+    return null;
+  }
+
+  /// Sets the pattern new downloads are named by; an empty template restores
+  /// the default names. Returns why a template was refused, leaving the
+  /// current one. Files saved before keep their names.
+  Future<FileNameTemplateProblem?> setFileNameTemplate(String input) async {
+    final problem = FileNameTemplate.problemWith(input);
+    if (problem != null) return problem;
+    _fileNameTemplate = FileNameTemplate.normalize(input);
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    final template = _fileNameTemplate;
+    if (template == null) {
+      await prefs.remove(AppConstants.keyFileNameTemplate);
+    } else {
+      await prefs.setString(AppConstants.keyFileNameTemplate, template);
     }
     return null;
   }

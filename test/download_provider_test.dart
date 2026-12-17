@@ -171,8 +171,15 @@ class _MemoryStorageService
     bool isAudio = false,
   }) async => galleryExistsResult;
 
+  /// Files the test puts in the download folder, by path.
+  final Set<String> files = {};
+  String? downloadDirectory;
+
   @override
-  bool exists(String filePath) => false;
+  Future<String?> getDownloadDirectory() async => downloadDirectory;
+
+  @override
+  bool exists(String filePath) => files.contains(filePath);
 
   @override
   Future<void> clearDownloads() async {
@@ -315,6 +322,111 @@ void main() {
     expect(tasks.single.qualityLabel, l10n.imageLabel(1));
     expect(tasks.single.qualityLabel, 'Image 1');
   });
+
+  test(
+    'without a file name template, downloads keep the default names',
+    () async {
+      final provider = _provider(
+        _ControlledDownloadService(),
+        _MemoryStorageService(),
+      );
+
+      final tasks = await provider.startNewDownloads(
+        metadata: _metadata(1),
+        qualities: _metadata(1).qualities,
+        l10n: l10n,
+        options: const DownloadOptions(autoSaveToGallery: false),
+      );
+
+      expect(tasks.single.fileBaseName, isNull);
+    },
+  );
+
+  test(
+    'a file name template names each download once, numbering repeats',
+    () async {
+      final storage = _MemoryStorageService();
+      storage.seedHistory([
+        DownloadTask(
+          id: 'older',
+          videoId: 'post',
+          title: 'Post',
+          author: 'Author',
+          thumbnailUrl: '',
+          downloadUrl: 'https://cdn.example.com/old.jpg',
+          originalUrl: 'https://example.com/post',
+          platform: VideoPlatform.instagram,
+          qualityLabel: 'Image 1',
+          format: 'jpg',
+          kind: MediaKind.image,
+          status: DownloadStatus.completed,
+          fileBaseName: 'Author',
+        ),
+      ]);
+      final provider = _provider(_ControlledDownloadService(), storage);
+
+      final tasks = await provider.startNewDownloads(
+        metadata: _metadata(2),
+        qualities: _metadata(2).qualities,
+        l10n: l10n,
+        options: const DownloadOptions(
+          autoSaveToGallery: false,
+          fileNameTemplate: '{uploader}',
+        ),
+      );
+
+      expect(tasks.map((task) => task.fileBaseName), [
+        'Author (2)',
+        'Author (3)',
+      ]);
+      final saved = storage.history.map(DownloadTask.fromJson);
+      expect(
+        saved.map((task) => task.fileBaseName),
+        containsAll(['Author', 'Author (2)', 'Author (3)']),
+      );
+    },
+  );
+
+  test(
+    'a name is numbered when the folder holds the MP3 a conversion would write',
+    () async {
+      final storage = _MemoryStorageService()
+        ..downloadDirectory = '/downloads'
+        ..files.add('/downloads/Author.mp3');
+      final provider = _provider(_ControlledDownloadService(), storage)
+        ..convertAudioToMp3 = true;
+      final post = VideoMetadata(
+        id: 'song',
+        originalUrl: 'https://example.com/song',
+        title: 'Song',
+        author: 'Author',
+        coverUrl: '',
+        platform: VideoPlatform.soundcloud,
+        qualities: const [
+          VideoQualityOption(
+            id: 'audio',
+            label: OriginalAudio(),
+            quality: 'Audio',
+            format: 'm4a',
+            downloadUrl: 'https://cdn.example.com/song.m4a',
+            kind: MediaKind.audio,
+          ),
+        ],
+      );
+
+      final tasks = await provider.startNewDownloads(
+        metadata: post,
+        qualities: post.qualities,
+        l10n: l10n,
+        options: const DownloadOptions(
+          autoSaveToGallery: false,
+          fileNameTemplate: '{uploader}',
+        ),
+      );
+
+      expect(tasks.single.fileBaseName, 'Author (2)');
+    },
+  );
 
   test('a picture is titled with its label as rendered text', () async {
     // The title is shown in the download list. Interpolating the descriptor

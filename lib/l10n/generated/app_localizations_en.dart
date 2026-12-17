@@ -589,6 +589,44 @@ class AppLocalizationsEn extends AppLocalizations {
   String get saveFolderSave => 'Save';
 
   @override
+  String get fileNameTemplate => 'File name';
+
+  @override
+  String get fileNameTemplateDefault => 'Default: the site and a short code';
+
+  @override
+  String fileNameTemplateHint(String example) {
+    return 'For example $example';
+  }
+
+  @override
+  String fileNameTemplateFields(
+    String title,
+    String uploader,
+    String platform,
+    String id,
+    String date,
+  ) {
+    return '$title title, $uploader who posted it, $platform site, $id post id, $date day of the download';
+  }
+
+  @override
+  String get fileNameTemplatePreview => 'Preview';
+
+  @override
+  String get fileNameTemplateNote =>
+      'Empty for the default names. New downloads only: files saved before keep their names. A name already used gets (2), (3) and so on.';
+
+  @override
+  String get fileNameTemplateInvalidCharacters =>
+      'A file name cannot contain / \\ : * ? \" < > |';
+
+  @override
+  String fileNameTemplateUnknownPlaceholder(String placeholder) {
+    return 'Unknown placeholder: $placeholder';
+  }
+
+  @override
   String get allowExternalServices => 'Allow external extraction services';
 
   @override

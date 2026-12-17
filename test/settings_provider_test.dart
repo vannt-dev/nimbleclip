@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nimble_clip/core/constants/app_constants.dart';
 import 'package:nimble_clip/core/utils/external_service_policy.dart';
+import 'package:nimble_clip/core/utils/file_name_template.dart';
 import 'package:nimble_clip/core/utils/save_folder_name.dart';
 import 'package:nimble_clip/providers/settings_provider.dart';
 import 'package:nimble_clip/services/quick_share_channel.dart';
@@ -148,6 +149,58 @@ void main() {
     );
     expect(provider.saveFolderName, 'Clips');
   });
+
+  test(
+    'the file name template is empty by default, remembered, and handed to downloads',
+    () async {
+      final provider = SettingsProvider();
+      await provider.initialized;
+      expect(provider.fileNameTemplate, isNull);
+      expect(provider.downloadOptions.fileNameTemplate, isNull);
+
+      expect(
+        await provider.setFileNameTemplate('  {uploader} - {title} '),
+        isNull,
+      );
+      final prefs = await SharedPreferences.getInstance();
+      expect(
+        prefs.getString(AppConstants.keyFileNameTemplate),
+        '{uploader} - {title}',
+      );
+      expect(provider.downloadOptions.fileNameTemplate, '{uploader} - {title}');
+      final restored = SettingsProvider();
+      await restored.initialized;
+      expect(restored.fileNameTemplate, '{uploader} - {title}');
+
+      expect(await restored.setFileNameTemplate(''), isNull);
+      expect(restored.fileNameTemplate, isNull);
+      expect(prefs.getString(AppConstants.keyFileNameTemplate), isNull);
+    },
+  );
+
+  test('a file name template with an unknown placeholder is refused', () async {
+    final provider = SettingsProvider();
+    await provider.initialized;
+    await provider.setFileNameTemplate('{title}');
+
+    expect(
+      await provider.setFileNameTemplate('{author}'),
+      FileNameTemplateProblem.unknownPlaceholder,
+    );
+    expect(provider.fileNameTemplate, '{title}');
+  });
+
+  test(
+    'a stored file name template that is no longer valid is ignored',
+    () async {
+      SharedPreferences.setMockInitialValues({
+        AppConstants.keyFileNameTemplate: '{title}/{id}',
+      });
+      final provider = SettingsProvider();
+      await provider.initialized;
+      expect(provider.fileNameTemplate, isNull);
+    },
+  );
 
   test('Wi-Fi only downloads is off by default and remembered', () async {
     final provider = SettingsProvider();

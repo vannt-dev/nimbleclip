@@ -10,6 +10,7 @@ import '../../core/utils/formatters.dart';
 import '../../l10n/l10n.dart';
 import '../../providers/download_provider.dart';
 import '../../providers/settings_provider.dart';
+import 'file_name_template_dialog.dart';
 import 'save_folder_dialog.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -287,6 +288,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   onTap: () => showDialog<void>(
                     context: context,
                     builder: (_) => SaveFolderDialog(settings: settings),
+                  ),
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  key: const ValueKey('fileNameTemplateTile'),
+                  leading: const Icon(
+                    Icons.drive_file_rename_outline,
+                    color: AppColors.primary,
+                  ),
+                  title: Text(l10n.fileNameTemplate),
+                  subtitle: Text(
+                    settings.fileNameTemplate ?? l10n.fileNameTemplateDefault,
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => showDialog<void>(
+                    context: context,
+                    builder: (_) => FileNameTemplateDialog(settings: settings),
                   ),
                 ),
                 const Divider(height: 1),

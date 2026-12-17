@@ -588,6 +588,13 @@ class DownloadProvider extends ChangeNotifier {
     // Do not let the asynchronous history restore clear a task that the user
     // starts immediately after launch.
     await _historyReady;
+    // Looked up before anything is checked: from here until the tasks are in
+    // the list nothing may wait, or a second start could slip in between.
+    // Without a template nothing is awaited, so a start without one runs as
+    // it did before the setting existed.
+    final nameDirectory = options.fileNameTemplate == null
+        ? null
+        : await _directoryForNames();
 
     // A slideshow or a merged video has no single URL to fetch: it is produced
     // on the device first, and the finished file enters history as a file that
@@ -596,7 +603,7 @@ class DownloadProvider extends ChangeNotifier {
         .where((q) => q.needsRendering && !_isInFlight(metadata, q, l10n))
         .toList();
     if (renderable.isNotEmpty) {
-      unawaited(_renderAll(renderable, metadata, l10n, options));
+      unawaited(_renderAll(renderable, metadata, l10n, options, nameDirectory));
     }
     qualities = qualities.where((q) => !q.needsRendering).toList();
 
@@ -632,6 +639,14 @@ class DownloadProvider extends ChangeNotifier {
         .toList();
 
     if (tasks.isEmpty) return [];
+    for (final (index, task) in tasks.indexed) {
+      _nameFile(
+        task,
+        options.fileNameTemplate,
+        nameDirectory,
+        alsoTaken: tasks.take(index),
+      );
+    }
 
     _tasks.insertAll(0, tasks.reversed);
     notifyListeners();
@@ -654,6 +669,9 @@ class DownloadProvider extends ChangeNotifier {
     VideoMetadata metadata,
     AppLocalizations l10n,
     DownloadOptions options,
+    // Looked up by the caller: an await here would let a turn of the event
+    // loop pass before the first render is listed.
+    String? nameDirectory,
   ) async {
     for (final quality in renderable) {
       // Only when there is something to wait for: an await that has nothing
@@ -686,6 +704,7 @@ class DownloadProvider extends ChangeNotifier {
         totalBytes: quality.sizeBytes ?? 0,
         status: DownloadStatus.downloading,
       );
+      _nameFile(task, options.fileNameTemplate, nameDirectory, rendered: true);
       _renderOptions[task.id] = quality;
       _tasks.insert(0, task);
       notifyListeners();
@@ -694,6 +713,56 @@ class DownloadProvider extends ChangeNotifier {
       await _saveHistory();
       await _render(task, quality, l10n, options);
     }
+  }
+
+  /// The folder downloads are written to, looked up only when a file name
+  /// template is to be applied. Null when it is unknown.
+  Future<String?> _directoryForNames() async {
+    try {
+      return await _storageService.getDownloadDirectory();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Gives [task] its file name from [template], once, before it is listed.
+  ///
+  /// The name may not be one another download in the list already uses, nor
+  /// one of [alsoTaken] (the rest of the same batch), nor that of a file
+  /// already in [directory]: two downloads writing to one file would spoil
+  /// both, and a download takes a file it finds under its name for its own
+  /// unfinished part.
+  void _nameFile(
+    DownloadTask task,
+    String? template,
+    String? directory, {
+    Iterable<DownloadTask> alsoTaken = const [],
+    bool rendered = false,
+  }) {
+    if (template == null) return;
+    final taken = {
+      for (final other in [..._tasks, ...alsoTaken])
+        (other.fileBaseName ?? defaultFileBaseName(other)).toLowerCase(),
+    };
+    // Every extension the file may end up with: as fetched, the MP4 a render
+    // writes, and the MP3 a conversion swaps in after the download.
+    final extensions = {
+      task.format.replaceAll('.', '').trim(),
+      if (rendered && !task.isAudioOnly) 'mp4',
+      if (task.isAudioOnly && convertAudioToMp3) 'mp3',
+    };
+    task.fileBaseName = resolveFileBaseName(
+      task,
+      template,
+      isTaken: (name) =>
+          taken.contains(name.toLowerCase()) ||
+          (directory != null &&
+              extensions.any(
+                (extension) =>
+                    _fileActions.exists('$directory/$name.$extension') ||
+                    _fileActions.exists('$directory/$name.$extension.part'),
+              )),
+    );
   }
 
   /// Clears the previous attempt off [task] and renders it again.

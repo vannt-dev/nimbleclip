@@ -6,6 +6,13 @@ uses [Semantic Versioning](https://semver.org/) and release tags in the form
 
 ## [Unreleased]
 
+- New setting **File name**: saved files can be named by a template such as
+  `{uploader} - {title}`, with a preview as you type. Placeholders are
+  `{title}`, `{uploader}`, `{platform}`, `{id}` and `{date}`. Characters a
+  file name cannot hold become spaces, long names are shortened, and a name
+  already used gets ` (2)`. Left empty, files keep today's names; files saved
+  before keep theirs.
+
 ## [1.20.0] - 2026-12-07
 
 - Failed links: a link that could not be read, pasted or shared to Quick
