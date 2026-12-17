@@ -205,6 +205,47 @@
     }
   },
   "saveFolderSave": "Save",
+  "fileNameTemplate": "File name",
+  "fileNameTemplateDefault": "Default: the site and a short code",
+  "fileNameTemplateHint": "For example {example}",
+  "@fileNameTemplateHint": {
+    "placeholders": {
+      "example": {
+        "type": "String"
+      }
+    }
+  },
+  "fileNameTemplateFields": "{title} title, {uploader} who posted it, {platform} site, {id} post id, {date} day of the download",
+  "@fileNameTemplateFields": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "uploader": {
+        "type": "String"
+      },
+      "platform": {
+        "type": "String"
+      },
+      "id": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "fileNameTemplatePreview": "Preview",
+  "fileNameTemplateNote": "Empty for the default names. New downloads only: files saved before keep their names. A name already used gets (2), (3) and so on.",
+  "fileNameTemplateInvalidCharacters": "A file name cannot contain / \\ : * ? \" < > |",
+  "fileNameTemplateUnknownPlaceholder": "Unknown placeholder: {placeholder}",
+  "@fileNameTemplateUnknownPlaceholder": {
+    "placeholders": {
+      "placeholder": {
+        "type": "String"
+      }
+    }
+  },
   "allowExternalServices": "Allow external extraction services",
   "allowExternalServicesDescription": "Required for TikTok, X, and some Facebook or Instagram posts. The public post URL may be sent to these services.",
   "concurrentDownloads": "Simultaneous downloads",

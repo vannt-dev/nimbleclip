@@ -1046,6 +1046,60 @@ abstract class AppLocalizations {
   /// **'Save'**
   String get saveFolderSave;
 
+  /// No description provided for @fileNameTemplate.
+  ///
+  /// In en, this message translates to:
+  /// **'File name'**
+  String get fileNameTemplate;
+
+  /// No description provided for @fileNameTemplateDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Default: the site and a short code'**
+  String get fileNameTemplateDefault;
+
+  /// No description provided for @fileNameTemplateHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For example {example}'**
+  String fileNameTemplateHint(String example);
+
+  /// No description provided for @fileNameTemplateFields.
+  ///
+  /// In en, this message translates to:
+  /// **'{title} title, {uploader} who posted it, {platform} site, {id} post id, {date} day of the download'**
+  String fileNameTemplateFields(
+    String title,
+    String uploader,
+    String platform,
+    String id,
+    String date,
+  );
+
+  /// No description provided for @fileNameTemplatePreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview'**
+  String get fileNameTemplatePreview;
+
+  /// No description provided for @fileNameTemplateNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty for the default names. New downloads only: files saved before keep their names. A name already used gets (2), (3) and so on.'**
+  String get fileNameTemplateNote;
+
+  /// No description provided for @fileNameTemplateInvalidCharacters.
+  ///
+  /// In en, this message translates to:
+  /// **'A file name cannot contain / \\ : * ? \" < > |'**
+  String get fileNameTemplateInvalidCharacters;
+
+  /// No description provided for @fileNameTemplateUnknownPlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown placeholder: {placeholder}'**
+  String fileNameTemplateUnknownPlaceholder(String placeholder);
+
   /// No description provided for @allowExternalServices.
   ///
   /// In en, this message translates to:

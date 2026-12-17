@@ -338,6 +338,26 @@ void main() {
     expect(task.galleryUri, storage.uri);
   });
 
+  test(
+    'sound joined from a stream is saved under the file name template',
+    () async {
+      final task = await start(
+        provider(),
+        metadata: _streamedSound(),
+        options: const DownloadOptions(
+          fileNameTemplate: '{title} by {uploader}',
+        ),
+      );
+      await _until(() => task.isSavedToGallery);
+
+      expect(task.fileBaseName, 'A clip by video.example');
+      expect(
+        storage.saved.single.path,
+        endsWith('/A clip by video.example.m4a'),
+      );
+    },
+  );
+
   test('a library that refuses the file leaves the download whole', () async {
     storage.accepts = false;
     final task = await start(provider());

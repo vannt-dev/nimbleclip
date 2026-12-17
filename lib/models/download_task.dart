@@ -39,6 +39,13 @@ class DownloadTask extends ChangeNotifier {
   /// The length of the media in whole seconds, when the source gave one.
   final int? durationSeconds;
 
+  /// The name the file is saved under, without extension, chosen once from
+  /// the file name template in Settings when the download is created, before
+  /// anything is fetched; never changed after, so a resumed or retried
+  /// download finds its file. Null for the default name, and for every
+  /// download started before the setting.
+  String? fileBaseName;
+
   DownloadStatus status;
   double progress; // 0.0 to 1.0
   int totalBytes;
@@ -70,6 +77,7 @@ class DownloadTask extends ChangeNotifier {
     this.headers,
     this.partBytes,
     this.durationSeconds,
+    this.fileBaseName,
     this.status = DownloadStatus.queued,
     this.progress = 0.0,
     this.totalBytes = 0,
@@ -195,6 +203,7 @@ class DownloadTask extends ChangeNotifier {
       headers: headers ?? this.headers,
       partBytes: partBytes,
       durationSeconds: durationSeconds,
+      fileBaseName: fileBaseName,
       status: DownloadStatus.queued,
       createdAt: createdAt,
       galleryUri: galleryUri,
@@ -218,6 +227,7 @@ class DownloadTask extends ChangeNotifier {
     'headers': headers,
     'partBytes': ?partBytes,
     'durationSeconds': ?durationSeconds,
+    'fileBaseName': ?fileBaseName,
     'status': status.name,
     'progress': progress,
     'totalBytes': totalBytes,
@@ -258,6 +268,7 @@ class DownloadTask extends ChangeNotifier {
     ),
     partBytes: json['partBytes'] as int?,
     durationSeconds: json['durationSeconds'] as int?,
+    fileBaseName: json['fileBaseName'] as String?,
     // A task persisted as queued/downloading/paused belongs to a process
     // that no longer exists — nothing resumes it, so restoring it as-is
     // would leave it pinned to the "active" list forever. Mark it failed so
