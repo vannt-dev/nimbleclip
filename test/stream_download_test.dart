@@ -148,10 +148,16 @@ VideoMetadata _metadata(StreamSource source, {bool audioOnly = false}) =>
       ],
     );
 
+/// Waits for [condition], failing the test if it does not hold within 20 s.
+///
+/// A conversion to MP3 can take more than two seconds on a loaded machine;
+/// giving up quietly then let the test check too early and its tearDown
+/// delete the folder while the conversion was still writing.
 Future<void> _waitUntil(bool Function() condition) async {
-  for (var attempt = 0; attempt < 400 && !condition(); attempt++) {
+  for (var attempt = 0; attempt < 4000 && !condition(); attempt++) {
     await Future<void>.delayed(const Duration(milliseconds: 5));
   }
+  if (!condition()) fail('condition not met within 20 s');
 }
 
 void main() {
