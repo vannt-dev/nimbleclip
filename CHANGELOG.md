@@ -6,6 +6,8 @@ uses [Semantic Versioning](https://semver.org/) and release tags in the form
 
 ## [Unreleased]
 
+## [1.21.0] - 2026-12-17
+
 - New setting **File name**: saved files can be named by a template such as
   `{uploader} - {title}`, with a preview as you type. Placeholders are
   `{title}`, `{uploader}`, `{platform}`, `{id}` and `{date}`. Characters a
