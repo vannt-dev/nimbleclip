@@ -6,6 +6,9 @@ uses [Semantic Versioning](https://semver.org/) and release tags in the form
 
 ## [Unreleased]
 
+- TikTok: large videos download faster, about twice as fast for those of
+  10 MB and more.
+
 ## [1.21.0] - 2026-12-17
 
 - New setting **File name**: saved files can be named by a template such as
