@@ -10,6 +10,7 @@ import '../../models/download_task.dart';
 import '../../providers/download_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../player/video_player_screen.dart';
+import '../trim/trim_screen.dart';
 import 'download_filter.dart';
 import 'widgets/active_download_card.dart';
 import 'widgets/completed_download_card.dart';
@@ -129,6 +130,33 @@ class _DownloadsScreenState extends State<DownloadsScreen>
     if (context.mounted) {
       _showFileActionResult(context, result, sharing: true);
     }
+  }
+
+  /// Runs on the screen's own context, not on the card's: the card is gone
+  /// when the whole video was deleted along the way.
+  Future<void> _openTrim(DownloadTask task) async {
+    final path = task.filePath;
+    if (path == null || !PlatformFileHelper.fileExists(path)) {
+      _showFileActionResult(context, FileActionResult.fileMissing);
+      return;
+    }
+    final part = await Navigator.push<DownloadTask>(
+      context,
+      MaterialPageRoute(builder: (_) => TrimScreen(task: task)),
+    );
+    if (part == null || !mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            part.isSavedToGallery
+                ? context.l10n.trimSavedToGallery
+                : context.l10n.trimSavedInApp,
+          ),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
   }
 
   Future<void> _confirmDelete(BuildContext context, DownloadTask task) async {
@@ -539,11 +567,17 @@ class _DownloadsScreenState extends State<DownloadsScreen>
       onShare: () => unawaited(_shareMedia(context, task)),
       onOpenExternal: () => unawaited(_openExternal(context, task)),
       onDelete: () => _confirmDelete(context, task),
-      onRetry: () => context.read<DownloadProvider>().retryTask(
-        task,
-        l10n: context.l10n,
-        options: context.read<SettingsProvider>().downloadOptions,
-      ),
+      // A part was cut here; there is nothing to fetch again.
+      onRetry: task.isTrimmed
+          ? null
+          : () => context.read<DownloadProvider>().retryTask(
+              task,
+              l10n: context.l10n,
+              options: context.read<SettingsProvider>().downloadOptions,
+            ),
+      onTrim: context.read<DownloadProvider>().canTrim(task)
+          ? () => unawaited(_openTrim(task))
+          : null,
     );
   }
 

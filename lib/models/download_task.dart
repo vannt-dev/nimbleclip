@@ -46,6 +46,18 @@ class DownloadTask extends ChangeNotifier {
   /// download started before the setting.
   String? fileBaseName;
 
+  /// Set on a download started with Trim before saving: the whole video is
+  /// not put in the gallery by itself, so that the part cut out of it is what
+  /// gets saved. Kept with the task because a retry or a resume would
+  /// otherwise save the whole video after all.
+  final bool heldForTrim;
+
+  /// Where in its video a trimmed part starts and ends. Set on the part, not
+  /// on the video it was cut from; the start is the one the file really has,
+  /// which can lie a little before the one chosen.
+  int? trimStartMs;
+  int? trimEndMs;
+
   DownloadStatus status;
   double progress; // 0.0 to 1.0
   int totalBytes;
@@ -78,6 +90,9 @@ class DownloadTask extends ChangeNotifier {
     this.partBytes,
     this.durationSeconds,
     this.fileBaseName,
+    this.heldForTrim = false,
+    this.trimStartMs,
+    this.trimEndMs,
     this.status = DownloadStatus.queued,
     this.progress = 0.0,
     this.totalBytes = 0,
@@ -92,6 +107,11 @@ class DownloadTask extends ChangeNotifier {
   }) : createdAt = createdAt ?? DateTime.now();
 
   bool get isAudioOnly => kind == MediaKind.audio;
+
+  /// Whether this is a part cut out of another download. It was made here and
+  /// not fetched, so it cannot be downloaded again and does not stand for the
+  /// whole video.
+  bool get isTrimmed => trimStartMs != null && trimEndMs != null;
 
   static final RegExp _otherAudioFormat = RegExp(
     r'\b(M4A|WebM|Opus|AAC)\b',
@@ -204,6 +224,7 @@ class DownloadTask extends ChangeNotifier {
       partBytes: partBytes,
       durationSeconds: durationSeconds,
       fileBaseName: fileBaseName,
+      heldForTrim: heldForTrim,
       status: DownloadStatus.queued,
       createdAt: createdAt,
       galleryUri: galleryUri,
@@ -228,6 +249,9 @@ class DownloadTask extends ChangeNotifier {
     'partBytes': ?partBytes,
     'durationSeconds': ?durationSeconds,
     'fileBaseName': ?fileBaseName,
+    if (heldForTrim) 'heldForTrim': true,
+    'trimStartMs': ?trimStartMs,
+    'trimEndMs': ?trimEndMs,
     'status': status.name,
     'progress': progress,
     'totalBytes': totalBytes,
@@ -269,6 +293,9 @@ class DownloadTask extends ChangeNotifier {
     partBytes: json['partBytes'] as int?,
     durationSeconds: json['durationSeconds'] as int?,
     fileBaseName: json['fileBaseName'] as String?,
+    heldForTrim: json['heldForTrim'] as bool? ?? false,
+    trimStartMs: json['trimStartMs'] as int?,
+    trimEndMs: json['trimEndMs'] as int?,
     // A task persisted as queued/downloading/paused belongs to a process
     // that no longer exists — nothing resumes it, so restoring it as-is
     // would leave it pinned to the "active" list forever. Mark it failed so

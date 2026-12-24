@@ -8,6 +8,11 @@ class MediaSelectionHelper {
   static String videoKeyOf(VideoQualityOption option) =>
       option.mediaId ?? 'primary-video';
 
+  /// Whether [option] is a video a part can be cut out of before it is saved.
+  /// A slideshow is made here to its own length and left out.
+  static bool isTrimmable(VideoQualityOption option) =>
+      option.kind == MediaKind.video && !option.isSlideshow;
+
   /// The option a player should be given to preview [option]'s video.
   ///
   /// A quality that is joined on the device from separate picture and sound

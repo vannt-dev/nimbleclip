@@ -17,6 +17,9 @@ class CompletedDownloadCard extends StatelessWidget {
   final VoidCallback onDelete;
   final VoidCallback? onRetry;
 
+  /// Opens the Trim screen. Null where the video cannot be trimmed.
+  final VoidCallback? onTrim;
+
   /// Whether Save is offered for an audio download too. Only where the device
   /// has a shared music library the app can add to.
   final bool canSaveAudioToLibrary;
@@ -30,6 +33,7 @@ class CompletedDownloadCard extends StatelessWidget {
     required this.onOpenExternal,
     required this.onDelete,
     this.onRetry,
+    this.onTrim,
     this.canSaveAudioToLibrary = false,
   });
 
@@ -42,6 +46,15 @@ class CompletedDownloadCard extends StatelessWidget {
 
     final isCompleted = task.status == DownloadStatus.completed;
     final isHandedOff = task.status == DownloadStatus.handedOff;
+    final notes = [
+      // Kept out of the gallery on purpose, which must not go unsaid: nobody
+      // else will put it there.
+      if (task.heldForTrim && !task.isSavedToGallery)
+        context.l10n.heldForTrimNote,
+      // A finished download can carry a note about what it had to do
+      // without: a slideshow rendered silent, audio left unconverted.
+      ?task.errorMessage,
+    ];
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
@@ -174,6 +187,26 @@ class CompletedDownloadCard extends StatelessWidget {
                         ),
                       ],
                     ),
+                    if (task.isTrimmed) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        context.l10n.trimmedRange(
+                          Formatters.formatTimestamp(
+                            Duration(milliseconds: task.trimStartMs!),
+                          ),
+                          Formatters.formatTimestamp(
+                            Duration(milliseconds: task.trimEndMs!),
+                          ),
+                        ),
+                        key: const Key('completed_download_trimmed'),
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: isDark
+                              ? AppColors.darkTextSecondary
+                              : AppColors.lightTextSecondary,
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 2),
                     Text(
                       Formatters.formatDate(task.completedAt ?? task.createdAt),
@@ -244,9 +277,7 @@ class CompletedDownloadCard extends StatelessWidget {
             ),
           ],
 
-          // A finished download can carry a note about what it had to do
-          // without: a slideshow rendered silent, audio left unconverted.
-          if (isCompleted && task.errorMessage != null) ...[
+          if (isCompleted && notes.isNotEmpty) ...[
             const SizedBox(height: 8),
             Container(
               key: const Key('completed_download_note'),
@@ -265,7 +296,7 @@ class CompletedDownloadCard extends StatelessWidget {
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
-                      task.errorMessage!,
+                      notes.join('\n'),
                       style: const TextStyle(
                         fontSize: 12,
                         color: AppColors.info,
@@ -345,6 +376,15 @@ class CompletedDownloadCard extends StatelessWidget {
                               ? AppColors.darkTextSecondary
                               : AppColors.lightTextSecondary),
                     onTap: onSaveGallery,
+                  ),
+                if (onTrim != null)
+                  _ActionButton(
+                    icon: Icons.content_cut_rounded,
+                    label: context.l10n.trim,
+                    color: isDark
+                        ? AppColors.darkTextSecondary
+                        : AppColors.lightTextSecondary,
+                    onTap: onTrim!,
                   ),
                 _ActionButton(
                   icon: Icons.share_outlined,

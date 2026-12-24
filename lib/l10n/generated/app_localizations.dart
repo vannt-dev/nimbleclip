@@ -794,6 +794,150 @@ abstract class AppLocalizations {
   /// **'Downloaded with NimbleClip: {title}'**
   String shareFromNimbleClip(String title);
 
+  /// No description provided for @trim.
+  ///
+  /// In en, this message translates to:
+  /// **'Trim'**
+  String get trim;
+
+  /// No description provided for @trimBeforeSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Trim before saving'**
+  String get trimBeforeSaving;
+
+  /// No description provided for @trimBeforeSavingDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'The whole video downloads first and stays out of your gallery. Then tap Trim in Downloads and pick the part to save.'**
+  String get trimBeforeSavingDescription;
+
+  /// No description provided for @heldForTrimNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Not in your gallery yet. Tap Trim to save a part, or Save to keep the whole video.'**
+  String get heldForTrimNote;
+
+  /// No description provided for @trimTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Trim video'**
+  String get trimTitle;
+
+  /// No description provided for @trimStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get trimStart;
+
+  /// No description provided for @trimEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'End'**
+  String get trimEnd;
+
+  /// No description provided for @trimEarlier.
+  ///
+  /// In en, this message translates to:
+  /// **'One second earlier'**
+  String get trimEarlier;
+
+  /// No description provided for @trimLater.
+  ///
+  /// In en, this message translates to:
+  /// **'One second later'**
+  String get trimLater;
+
+  /// No description provided for @trimLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Length: {length}'**
+  String trimLength(String length);
+
+  /// No description provided for @trimKeyFrameNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The picture and sound are copied as they are, without losing quality. The start may move back to the nearest key frame, and the end may come up to half a second later.'**
+  String get trimKeyFrameNote;
+
+  /// No description provided for @trimRealStart.
+  ///
+  /// In en, this message translates to:
+  /// **'This part will start at {time}.'**
+  String trimRealStart(String time);
+
+  /// No description provided for @trimDeleteOriginal.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the whole video afterwards'**
+  String get trimDeleteOriginal;
+
+  /// No description provided for @trimDeleteOriginalDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'It is only in NimbleClip, not in your gallery.'**
+  String get trimDeleteOriginalDescription;
+
+  /// No description provided for @trimOriginalKept.
+  ///
+  /// In en, this message translates to:
+  /// **'The whole video in your gallery is not changed.'**
+  String get trimOriginalKept;
+
+  /// No description provided for @trimSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save this part'**
+  String get trimSave;
+
+  /// No description provided for @trimming.
+  ///
+  /// In en, this message translates to:
+  /// **'Trimming...'**
+  String get trimming;
+
+  /// No description provided for @trimFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'This video could not be trimmed. The whole video is unchanged.'**
+  String get trimFailed;
+
+  /// No description provided for @trimOutOfSpace.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough free space to save this part. The whole video is unchanged.'**
+  String get trimOutOfSpace;
+
+  /// No description provided for @trimUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'This video cannot be trimmed.'**
+  String get trimUnreadable;
+
+  /// No description provided for @trimVideoTooShort.
+  ///
+  /// In en, this message translates to:
+  /// **'This video is too short to trim.'**
+  String get trimVideoTooShort;
+
+  /// No description provided for @trimSavedToGallery.
+  ///
+  /// In en, this message translates to:
+  /// **'The trimmed video was saved to your gallery!'**
+  String get trimSavedToGallery;
+
+  /// No description provided for @trimSavedInApp.
+  ///
+  /// In en, this message translates to:
+  /// **'The trimmed video is in Downloads. Tap Save to add it to your gallery.'**
+  String get trimSavedInApp;
+
+  /// No description provided for @trimmedRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Trimmed: {start} - {end}'**
+  String trimmedRange(String start, String end);
+
   /// No description provided for @openWith.
   ///
   /// In en, this message translates to:

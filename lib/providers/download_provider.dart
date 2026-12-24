@@ -9,7 +9,9 @@ import '../core/utils/download_file_name.dart';
 import '../core/utils/file_action_result.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../l10n/quality_descriptor_text.dart';
+import '../core/utils/media_selection_helper.dart';
 import '../core/utils/quality_helper.dart';
+import '../core/utils/trim_range.dart';
 import '../models/download_task.dart';
 import '../models/download_options.dart';
 import '../models/stream_source.dart';
@@ -39,6 +41,7 @@ import '../services/media_file_actions.dart';
 import '../services/storage_service.dart';
 import '../services/subtitles/subtitles_file.dart';
 import '../services/stream_pair_gateway.dart';
+import '../services/trim/video_trimmer.dart';
 
 class DownloadProvider extends ChangeNotifier {
   DownloadProvider({
@@ -56,6 +59,7 @@ class DownloadProvider extends ChangeNotifier {
     AudioConverter? audioConverter,
     AudioTagger? audioTagger,
     LyricsSource? lyricsSource,
+    VideoTrimmer? videoTrimmer,
     ProcessKeepAlive? keepAlive,
     Duration keepAliveLinger = const Duration(seconds: 3),
   }) : _downloadService = downloadService ?? createDefaultDownloadService(),
@@ -65,6 +69,7 @@ class DownloadProvider extends ChangeNotifier {
        _connectionMonitor = connectionMonitor ?? PlatformConnectionMonitor(),
        _audioConverter = audioConverter ?? createAudioConverter(),
        _audioTagger = audioTagger ?? createAudioTagger(),
+       _videoTrimmer = videoTrimmer ?? createVideoTrimmer(),
        // ignore: prefer_initializing_formals, the parameter is public, the field is not
        _lyricsSource = lyricsSource,
        _streamFetcher = streamFetcher ?? _defaultStreamFetcher,
@@ -89,6 +94,7 @@ class DownloadProvider extends ChangeNotifier {
     // Only the real scratch location: a test hands in its own and owns it.
     if (slideshowWorkspace == null) {
       unawaited(_sweepDefaultWorkspaces(DateTime.now()));
+      unawaited(_sweepTrims(DateTime.now()));
     }
   }
 
@@ -167,6 +173,25 @@ class DownloadProvider extends ChangeNotifier {
   /// Ids of video downloads whose subtitles also reached the gallery, so
   /// removing the app's own copy does not take the only one away.
   final Set<String> _subtitlesInLibrary = {};
+
+  final VideoTrimmer _videoTrimmer;
+
+  /// The cut now running, if any. One at a time: each is started and watched
+  /// from the Trim screen.
+  String? _trimJob;
+
+  /// Whether Trim is offered for [task]: a finished video that still has its
+  /// file in the app's own folder.
+  bool canTrim(DownloadTask task) =>
+      _videoTrimmer.isSupported &&
+      task.kind == MediaKind.video &&
+      task.status == DownloadStatus.completed &&
+      task.filePath != null;
+
+  /// Whether the whole video may go once a part of it is saved. Not when it
+  /// is in the gallery: that copy is the user's, and the app would only be
+  /// forgetting about it.
+  bool canDeleteAfterTrim(DownloadTask task) => !task.isSavedToGallery;
 
   /// Made on first use: most sessions never look lyrics up.
   LyricsSource? _lyricsSource;
@@ -564,6 +589,8 @@ class DownloadProvider extends ChangeNotifier {
     List<VideoQualityOption> qualities,
     AppLocalizations l10n,
   ) {
+    // A part does not stand in for the whole video.
+    if (task.isTrimmed) return false;
     final sameSource =
         task.platform == metadata.platform &&
         (task.videoId == metadata.id ||
@@ -584,6 +611,8 @@ class DownloadProvider extends ChangeNotifier {
     required List<VideoQualityOption> qualities,
     required AppLocalizations l10n,
     DownloadOptions options = const DownloadOptions(),
+    // Trim before saving: see [DownloadTask.heldForTrim].
+    bool holdForTrim = false,
   }) async {
     // Do not let the asynchronous history restore clear a task that the user
     // starts immediately after launch.
@@ -603,7 +632,16 @@ class DownloadProvider extends ChangeNotifier {
         .where((q) => q.needsRendering && !_isInFlight(metadata, q, l10n))
         .toList();
     if (renderable.isNotEmpty) {
-      unawaited(_renderAll(renderable, metadata, l10n, options, nameDirectory));
+      unawaited(
+        _renderAll(
+          renderable,
+          metadata,
+          l10n,
+          options,
+          nameDirectory,
+          holdForTrim: holdForTrim,
+        ),
+      );
     }
     qualities = qualities.where((q) => !q.needsRendering).toList();
 
@@ -634,6 +672,8 @@ class DownloadProvider extends ChangeNotifier {
             partBytes: quality.partBytes,
             durationSeconds: metadata.duration?.inSeconds,
             totalBytes: quality.sizeBytes ?? 0,
+            heldForTrim:
+                holdForTrim && MediaSelectionHelper.isTrimmable(quality),
           ),
         )
         .toList();
@@ -671,8 +711,9 @@ class DownloadProvider extends ChangeNotifier {
     DownloadOptions options,
     // Looked up by the caller: an await here would let a turn of the event
     // loop pass before the first render is listed.
-    String? nameDirectory,
-  ) async {
+    String? nameDirectory, {
+    required bool holdForTrim,
+  }) async {
     for (final quality in renderable) {
       // Only when there is something to wait for: an await that has nothing
       // to wait for still lets a turn of the event loop pass, and a render
@@ -702,6 +743,7 @@ class DownloadProvider extends ChangeNotifier {
         kind: quality.kind,
         durationSeconds: metadata.duration?.inSeconds,
         totalBytes: quality.sizeBytes ?? 0,
+        heldForTrim: holdForTrim && MediaSelectionHelper.isTrimmable(quality),
         status: DownloadStatus.downloading,
       );
       _nameFile(task, options.fileNameTemplate, nameDirectory, rendered: true);
@@ -740,10 +782,6 @@ class DownloadProvider extends ChangeNotifier {
     bool rendered = false,
   }) {
     if (template == null) return;
-    final taken = {
-      for (final other in [..._tasks, ...alsoTaken])
-        (other.fileBaseName ?? defaultFileBaseName(other)).toLowerCase(),
-    };
     // Every extension the file may end up with: as fetched, the MP4 a render
     // writes, and the MP3 a conversion swaps in after the download.
     final extensions = {
@@ -754,15 +792,29 @@ class DownloadProvider extends ChangeNotifier {
     task.fileBaseName = resolveFileBaseName(
       task,
       template,
-      isTaken: (name) =>
-          taken.contains(name.toLowerCase()) ||
-          (directory != null &&
-              extensions.any(
-                (extension) =>
-                    _fileActions.exists('$directory/$name.$extension') ||
-                    _fileActions.exists('$directory/$name.$extension.part'),
-              )),
+      isTaken: _nameTaken(directory, extensions, alsoTaken),
     );
+  }
+
+  /// Tells whether a name is used by a download in the list, by one of
+  /// [alsoTaken], or by a file in [directory] with one of [extensions].
+  bool Function(String name) _nameTaken(
+    String? directory,
+    Set<String> extensions, [
+    Iterable<DownloadTask> alsoTaken = const [],
+  ]) {
+    final taken = {
+      for (final other in [..._tasks, ...alsoTaken])
+        (other.fileBaseName ?? defaultFileBaseName(other)).toLowerCase(),
+    };
+    return (name) =>
+        taken.contains(name.toLowerCase()) ||
+        (directory != null &&
+            extensions.any(
+              (extension) =>
+                  _fileActions.exists('$directory/$name.$extension') ||
+                  _fileActions.exists('$directory/$name.$extension.part'),
+            ));
   }
 
   /// Clears the previous attempt off [task] and renders it again.
@@ -915,7 +967,7 @@ class DownloadProvider extends ChangeNotifier {
       task,
       l10n,
       isMerge: isMerge,
-      autoSaveToGallery: autoSaveToGallery,
+      autoSaveToGallery: autoSaveToGallery && !task.heldForTrim,
       removeCacheAfterGallery: removeCacheAfterGallery,
       produce: produce,
     ),
@@ -1354,7 +1406,7 @@ class DownloadProvider extends ChangeNotifier {
     await _downloadService.startDownload(
       task: task,
       l10n: l10n,
-      autoSaveToGallery: options.autoSaveToGallery,
+      autoSaveToGallery: options.autoSaveToGallery && !task.heldForTrim,
       onProgress: (changedTask, _, _, _, _) =>
           changedTask.notifyProgressChanged(),
       onComplete: (_, _) {
@@ -1713,6 +1765,145 @@ class DownloadProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// The length of [task]'s video, read from its file.
+  Future<Duration> trimDurationOf(DownloadTask task) =>
+      _videoTrimmer.durationOf(task.filePath!);
+
+  /// Where a part of [task]'s video asked to start at [start] would start.
+  Future<Duration> trimStartFor(DownloadTask task, Duration start) =>
+      _videoTrimmer.keyFrameBefore(task.filePath!, start);
+
+  /// Cuts [range] out of [source]'s video, which is [duration] long, into a
+  /// download of its own, saved as the settings in [options] say.
+  ///
+  /// [source] is left as it is, unless [deleteOriginal] is set and
+  /// [canDeleteAfterTrim] allows it: then it goes, but only once the part is
+  /// there. A cut that fails or is stopped with [cancelTrim] throws a
+  /// [VideoTrimException] and leaves neither a file nor an entry behind.
+  Future<DownloadTask> trimVideo(
+    DownloadTask source, {
+    required TrimRange range,
+    required Duration duration,
+    required AppLocalizations l10n,
+    DownloadOptions options = const DownloadOptions(),
+    bool deleteOriginal = false,
+    void Function(double progress)? onProgress,
+  }) async {
+    final problem = range.problemIn(duration);
+    if (problem != null) {
+      throw ArgumentError.value(range, 'range', problem.name);
+    }
+    return _keepingAlive(l10n, () async {
+      final part = await _cutPart(source, range, duration, onProgress);
+      _tasks.insert(0, part);
+      notifyListeners();
+      await _saveHistory(receipt: part);
+      if (options.autoSaveToGallery) {
+        // Best effort, as for a download: the part is whole in the app.
+        await saveToGalleryManually(part).catchError((_) => false);
+        if (part.isSavedToGallery && options.removeCacheAfterGallery) {
+          await _removeLocalCopyAfterGallery(part, l10n);
+          notifyListeners();
+          await _saveHistory(receipt: part);
+        }
+      }
+      if (deleteOriginal && canDeleteAfterTrim(source)) {
+        await deleteTask(source.id);
+      }
+      return part;
+    });
+  }
+
+  Future<DownloadTask> _cutPart(
+    DownloadTask source,
+    TrimRange range,
+    Duration duration,
+    void Function(double progress)? onProgress,
+  ) async {
+    final sourcePath = source.filePath;
+    if (sourcePath == null || !_fileActions.exists(sourcePath)) {
+      throw const VideoTrimException(VideoTrimFailureKind.sourceMissing);
+    }
+    final separator = sourcePath.lastIndexOf(RegExp(r'[/\\]'));
+    final directory = sourcePath.substring(0, separator);
+    final job = _uuid.v4();
+    // Under a name that is no video's until it is whole.
+    final unfinished = '$directory/$job$trimPartSuffix';
+    _trimJob = job;
+    try {
+      final cut = await _videoTrimmer.trim(
+        sourcePath: sourcePath,
+        start: range.start,
+        // Asked for by name the last frame could be lost: the length is in
+        // whole milliseconds, a little less than the video really has.
+        end: range.end == duration ? null : range.end,
+        outputPath: unfinished,
+        jobId: job,
+        onProgress: onProgress,
+      );
+      // Stopped as the last bytes landed: the file is whole, but the user
+      // asked not to have it.
+      if (_trimJob != job) {
+        throw const VideoTrimException(VideoTrimFailureKind.cancelled);
+      }
+      final size = await File(unfinished).length();
+      if (size == 0) {
+        throw const VideoTrimException(VideoTrimFailureKind.failed);
+      }
+      // A part of a part is measured on the video the first was cut from.
+      final offset = source.trimStartMs ?? 0;
+      final part = DownloadTask(
+        id: job,
+        videoId: source.videoId,
+        title: source.title,
+        author: source.author,
+        thumbnailUrl: source.thumbnailUrl,
+        downloadUrl: source.downloadUrl,
+        originalUrl: source.originalUrl,
+        platform: source.platform,
+        sourceOptionId: source.sourceOptionId,
+        qualityLabel: source.qualityLabel,
+        format: cut.format,
+        durationSeconds: ((range.end - cut.start).inMilliseconds / 1000)
+            .round(),
+        fileBaseName: trimmedFileBaseName(
+          source,
+          isTaken: _nameTaken(directory, {cut.format}),
+        ),
+        trimStartMs: offset + cut.start.inMilliseconds,
+        trimEndMs: offset + range.end.inMilliseconds,
+        status: DownloadStatus.completed,
+        progress: 1,
+        totalBytes: size,
+        receivedBytes: size,
+        completedAt: DateTime.now(),
+      );
+      // Named and moved without a pause in between, so that nothing else can
+      // take the name.
+      final path = '$directory/${downloadFileName(part)}';
+      File(unfinished).renameSync(path);
+      part.filePath = path;
+      return part;
+    } on FileSystemException catch (error) {
+      throw VideoTrimException(
+        VideoTrimFailureKind.failed,
+        detail: error.message,
+      );
+    } finally {
+      if (_trimJob == job) _trimJob = null;
+      // Gone already when the cut went well.
+      await _fileActions.delete(unfinished).catchError((_) {});
+    }
+  }
+
+  /// Stops the cut started by [trimVideo], if one is running.
+  Future<void> cancelTrim() async {
+    final job = _trimJob;
+    if (job == null) return;
+    _trimJob = null;
+    await _videoTrimmer.cancel(job);
+  }
+
   void cancelTask(String taskId) {
     _queue.removeWhere((queued) => queued.task.id == taskId);
     // A render never entered the queue and the download gateway has never
@@ -1776,6 +1967,8 @@ class DownloadProvider extends ChangeNotifier {
     DownloadOptions options = const DownloadOptions(),
     required AppLocalizations l10n,
   }) async {
+    // A part was cut here: fetching its address would bring the whole video.
+    if (task.isTrimmed) return;
     // A rendered task has no URL to re-fetch. Re-extracting it hands back the
     // slideshow option, whose downloadUrl is empty by construction, and the
     // queue below would then try to download nothing at all.
@@ -2028,6 +2221,16 @@ class DownloadProvider extends ChangeNotifier {
     await _saveHistory();
   }
 
+  Future<void> _sweepTrims(DateTime startedAt) async {
+    try {
+      final path = await _storageService.getDownloadDirectory();
+      if (path == null) return;
+      await sweepLeftoverTrims(Directory(path), writtenBefore: startedAt);
+    } catch (_) {
+      // No folder to look in: nothing was left there either.
+    }
+  }
+
   DownloadTask? _findTask(String taskId) {
     for (final task in _tasks) {
       if (task.id == taskId) return task;
@@ -2157,6 +2360,32 @@ Future<int> sweepLeftoverWorkspaces(
     if (made == null || made >= createdBefore.microsecondsSinceEpoch) continue;
     try {
       await entry.delete(recursive: true);
+      removed++;
+    } catch (_) {
+      // Locked or already gone; the next launch tries again.
+    }
+  }
+  return removed;
+}
+
+/// What a cut writes to until it is whole.
+const String trimPartSuffix = '.trim.part';
+
+/// Deletes the unfinished cuts an earlier run of the app left in [directory].
+///
+/// A cut removes its own file when it ends, but not when the process is ended
+/// under it. Anything written after [writtenBefore] is this run's own.
+Future<int> sweepLeftoverTrims(
+  Directory directory, {
+  required DateTime writtenBefore,
+}) async {
+  var removed = 0;
+  if (!directory.existsSync()) return removed;
+  await for (final entry in directory.list(followLinks: false)) {
+    if (entry is! File || !entry.path.endsWith(trimPartSuffix)) continue;
+    try {
+      if (!entry.lastModifiedSync().isBefore(writtenBefore)) continue;
+      await entry.delete();
       removed++;
     } catch (_) {
       // Locked or already gone; the next launch tries again.

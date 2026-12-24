@@ -30,6 +30,18 @@ class Formatters {
     return '${minutes.toString().padLeft(2, '0')}:${seconds.toString().padLeft(2, '0')}';
   }
 
+  /// A moment in a video, to a tenth of a second: `0:08.2`, `1:02:03.4`.
+  /// Cut off rather than rounded, so it never names a moment past the end.
+  static String formatTimestamp(Duration at) {
+    final hours = at.inHours;
+    final minutes = at.inMinutes.remainder(60);
+    final seconds = at.inSeconds.remainder(60).toString().padLeft(2, '0');
+    final tenths = at.inMilliseconds.remainder(1000) ~/ 100;
+    return hours > 0
+        ? '$hours:${minutes.toString().padLeft(2, '0')}:$seconds.$tenths'
+        : '$minutes:$seconds.$tenths';
+  }
+
   static String formatCount(int count) {
     if (count < 1000) return count.toString();
     if (count < 1000000) return '${(count / 1000).toStringAsFixed(1)}K';
