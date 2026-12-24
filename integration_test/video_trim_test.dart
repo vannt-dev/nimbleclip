@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
@@ -212,40 +214,78 @@ void main() {
     }
   });
 
-  test('a cut that is stopped removes its output', () async {
-    final long = await render('long.mp4', seconds: 40, sound: true);
-    // Copying takes a moment only, so the stop can come too late; what counts
-    // is what a cut that was stopped leaves behind.
-    var stopped = false;
-    for (var attempt = 0; attempt < 10 && !stopped; attempt++) {
-      final out = output('stopped.mp4');
-      final job = 'stopped$attempt';
-      final running = trimmer.trim(
-        sourcePath: long.path,
-        start: const Duration(seconds: 1),
-        end: null,
-        outputPath: out.path,
-        jobId: job,
-      );
-      final outcome = running.then<Object?>(
-        (_) => null,
-        onError: (Object error) => error,
-      );
-      await trimmer.cancel(job);
-      final error = await outcome;
-      if (error == null) continue;
-      stopped = true;
-      expect(
-        error,
-        isA<VideoTrimException>().having(
-          (error) => error.kind,
-          'kind',
-          VideoTrimFailureKind.cancelled,
-        ),
-      );
-      expect(out.existsSync(), isFalse);
+  /// Stops a cut of [source] and expects it to end as stopped, with nothing
+  /// left of it.
+  ///
+  /// Copying takes a moment only, so a stop can come too late to be heard.
+  /// That is no failure; the next attempt is made then.
+  Future<void> expectStopped(
+    File source, {
+    required String name,
+    required Future<Object?> Function(String job, File out) cut,
+  }) async {
+    final before = source.lengthSync();
+    Object? error;
+    for (var attempt = 0; attempt < 10 && error == null; attempt++) {
+      final out = output('$name.mp4');
+      // A cut that never comes back would leave the user on a screen that
+      // says it is trimming.
+      error = await cut(
+        '$name$attempt',
+        out,
+      ).timeout(const Duration(seconds: 10));
+      if (error != null) expect(out.existsSync(), isFalse);
     }
-    expect(stopped, isTrue);
-    expect(long.existsSync(), isTrue);
+    expect(
+      error,
+      isA<VideoTrimException>().having(
+        (error) => error.kind,
+        'kind',
+        VideoTrimFailureKind.cancelled,
+      ),
+    );
+    expect(source.lengthSync(), before);
+  }
+
+  test('a cut stopped as it starts leaves nothing behind', () async {
+    await expectStopped(
+      video,
+      name: 'stopped_early',
+      cut: (job, out) async {
+        final outcome = trimmer
+            .trim(
+              sourcePath: video.path,
+              start: const Duration(seconds: 1),
+              end: const Duration(seconds: 5),
+              outputPath: out.path,
+              jobId: job,
+            )
+            .then<Object?>((_) => null, onError: (Object error) => error);
+        await trimmer.cancel(job);
+        return outcome;
+      },
+    );
   });
+
+  test('a cut stopped half way leaves nothing behind', () async {
+    final watch = Stopwatch()..start();
+    final long = await render('long.mp4', seconds: 20, sound: true);
+    debugPrint('Rendered the long video in ${watch.elapsed}');
+    await expectStopped(
+      long,
+      name: 'stopped_half_way',
+      cut: (job, out) => trimmer
+          .trim(
+            sourcePath: long.path,
+            start: Duration.zero,
+            end: null,
+            outputPath: out.path,
+            jobId: job,
+            onProgress: (progress) {
+              if (progress > 0.02) unawaited(trimmer.cancel(job));
+            },
+          )
+          .then<Object?>((_) => null, onError: (Object error) => error),
+    );
+  }, timeout: const Timeout(Duration(minutes: 3)));
 }
