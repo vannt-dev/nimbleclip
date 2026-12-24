@@ -16,7 +16,7 @@ import java.io.IOException
 
 /**
  * The app's own platform channels: keeping the process alive, the media
- * library, joining and rendering, audio conversion.
+ * library, joining and rendering, audio conversion, trimming.
  *
  * Registered on every Flutter engine the app runs, not only the one an
  * activity owns: a link sent to Quick download starts the app's engine with no
@@ -346,6 +346,68 @@ object AppChannels {
                             main.post { result.error(code, message, null) }
                         }
                     }.start()
+                }
+                else -> result.notImplemented()
+            }
+        }
+        val trimChannel = MethodChannel(messenger, "com.vannt.nimbleclip/trim")
+        trimChannel.setMethodCallHandler { call, result ->
+            // Even looking a key frame up reads the file, so every question is
+            // answered from a thread of its own.
+            fun answer(work: () -> Any?) = Thread {
+                try {
+                    val value = work()
+                    main.post { result.success(value) }
+                } catch (error: Throwable) {
+                    val code = when {
+                        error is TrimCancelledException -> "cancelled"
+                        isOutOfSpace(error) -> "out_of_space"
+                        else -> "trim_failed"
+                    }
+                    val message = error.message ?: error.toString()
+                    main.post { result.error(code, message, null) }
+                }
+            }.start()
+            when (call.method) {
+                // On the platform thread, as for the other cancels.
+                "cancel" -> {
+                    VideoTrimmer.cancel(call.argument<String>("jobId").orEmpty())
+                    result.success(null)
+                }
+                "duration" -> {
+                    val path = call.argument<String>("sourcePath")!!
+                    answer { VideoTrimmer.durationMs(path) }
+                }
+                "keyFrameBefore" -> {
+                    val path = call.argument<String>("sourcePath")!!
+                    val startMs = call.argument<Number>("startMs")!!.toLong()
+                    answer { VideoTrimmer.keyFrameBefore(path, startMs) }
+                }
+                "trim" -> {
+                    val request = VideoTrimmer.Request(
+                        sourcePath = call.argument<String>("sourcePath")!!,
+                        startMs = call.argument<Number>("startMs")!!.toLong(),
+                        endMs = call.argument<Number>("endMs")?.toLong(),
+                        outputPath = call.argument<String>("outputPath")!!,
+                        jobId = call.argument<String>("jobId")!!,
+                    )
+                    VideoTrimmer.register(request.jobId)
+                    answer {
+                        var reported = 0.0
+                        val part = VideoTrimmer.trim(request) { progress ->
+                            // Asked for every frame; the screen needs a hundred.
+                            if (progress >= reported + 0.01) {
+                                reported = progress
+                                main.post {
+                                    trimChannel.invokeMethod(
+                                        "progress",
+                                        mapOf("jobId" to request.jobId, "progress" to progress),
+                                    )
+                                }
+                            }
+                        }
+                        mapOf("startMs" to part.startMs, "format" to part.format)
+                    }
                 }
                 else -> result.notImplemented()
             }

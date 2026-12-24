@@ -16,6 +16,7 @@ import '../../providers/video_extractor_provider.dart';
 import '../../providers/analysis_history_provider.dart';
 import '../../providers/shared_intent_provider.dart';
 import '../../services/slideshow/slideshow_renderer.dart';
+import '../../services/trim/video_trimmer.dart';
 import '../player/video_player_screen.dart';
 import 'widgets/batch_results_card.dart';
 import 'widgets/download_feedback.dart';
@@ -35,10 +36,14 @@ class HomeScreen extends StatefulWidget {
   /// platform; a widget test sets it to stand in for Android.
   final SlideshowRenderer? slideshowRenderer;
 
+  /// Decides whether Trim before saving is offered, in the same way.
+  final VideoTrimmer? videoTrimmer;
+
   const HomeScreen({
     super.key,
     required this.onNavigateDownloads,
     this.slideshowRenderer,
+    this.videoTrimmer,
   });
 
   @override
@@ -50,6 +55,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   final ScrollController _scrollController = ScrollController();
   final FocusNode _urlFocusNode = FocusNode();
   bool _handlingSharedIntent = false;
+
+  /// The result Trim before saving was switched on for. Another result starts
+  /// with it off again.
+  VideoMetadata? _trimFor;
+
+  late final VideoTrimmer _videoTrimmer =
+      widget.videoTrimmer ?? createVideoTrimmer();
 
   @override
   void initState() {
@@ -300,6 +312,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         qualities: selected,
         l10n: context.l10n,
         options: settings.downloadOptions,
+        holdForTrim: identical(_trimFor, meta),
       );
       if (!mounted) return;
       // Fetched and joined downloads alike. Empty only when a join is held
@@ -613,6 +626,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     onDownload: _onStartDownload,
                     onPreview: _onPreviewMedia,
                     slideshowRenderer: widget.slideshowRenderer,
+                    trimBeforeSaving: _videoTrimmer.isSupported
+                        ? identical(_trimFor, extractor.metadata)
+                        : null,
+                    onTrimBeforeSavingChanged: (on) => setState(
+                      () => _trimFor = on ? extractor.metadata : null,
+                    ),
                   ),
                   const SizedBox(height: 24),
                   OutlinedButton.icon(

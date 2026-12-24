@@ -118,6 +118,11 @@ class FileNameTemplate {
     }
   }
 
+  /// [name] with [prefix] before it, shortened at its end to stay within
+  /// [maxNameBytes].
+  static String withPrefix(String prefix, String name) =>
+      _trimEnd(_cut('$prefix$name', maxNameBytes));
+
   static int utf8Length(String text) => utf8.encode(text).length;
 
   static String _formatDate(DateTime date) =>

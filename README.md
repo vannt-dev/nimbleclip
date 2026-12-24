@@ -96,6 +96,14 @@ flowchart LR
   it is whole, with the bundled LAME encoder, at a bitrate chosen from the
   source's own. If the conversion cannot be done the download is kept in its
   original format. The switch is hidden on platforms without the encoder.
+- Trims a video before saving, on Android: with **Trim before saving** on, the
+  video is downloaded in full but kept out of the gallery. **Trim** in
+  Downloads then opens a start and end picker with a preview, and only the
+  part you pick is saved. Finished videos still in the app have the same
+  button. Nothing is encoded again, so no quality is lost and it takes
+  seconds; in return the start may move back to the nearest key frame, and
+  the screen shows where the part will really start. Subtitles are not cut
+  along with the video.
 - Can save subtitles beside downloaded videos (Settings → **Save subtitles**,
   off by default): when a YouTube video that has subtitles finishes
   downloading, they are written as an `.srt` file with the video file's name,
@@ -502,7 +510,7 @@ lib/
 |   |-- download_service.dart
 |   |-- media_file_actions.dart
 |   `-- storage_service.dart
-|-- views/               Home, downloads, player, and settings screens
+|-- views/               Home, downloads, trim, player, and settings screens
 `-- main.dart            Application entry point
 
 integration_test/        Device-level Android storage tests

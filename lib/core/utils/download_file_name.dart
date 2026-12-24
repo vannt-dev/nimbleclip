@@ -27,6 +27,30 @@ String defaultFileBaseName(DownloadTask task) {
   return '${platformFileToken(task.platform)}_$idPart';
 }
 
+final RegExp _trimmedMark = RegExp(r'^Trimmed(?: \d+)? - ');
+
+/// The name, without extension, a part cut out of [source] is saved under:
+/// `Trimmed - ` and the video's own name, then `Trimmed 2 - ` and so on for
+/// as long as [isTaken] reports the name as used.
+///
+/// The mark goes in front on purpose. A file is looked up in the gallery by
+/// the start of its name, so a part that began like the whole video would be
+/// opened, shared or taken for saved in its place.
+String trimmedFileBaseName(
+  DownloadTask source, {
+  required bool Function(String name) isTaken,
+}) {
+  final base = (source.fileBaseName ?? defaultFileBaseName(source))
+      .replaceFirst(_trimmedMark, '');
+  for (var n = 1; ; n++) {
+    final name = FileNameTemplate.withPrefix(
+      n == 1 ? 'Trimmed - ' : 'Trimmed $n - ',
+      base,
+    );
+    if (!isTaken(name)) return name;
+  }
+}
+
 /// How a platform is written in file names: `youtube`, `tiktok`, `x`.
 String platformFileToken(VideoPlatform platform) =>
     platform == VideoPlatform.twitter ? 'x' : platform.name;

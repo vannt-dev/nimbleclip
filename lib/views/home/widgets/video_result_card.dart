@@ -25,6 +25,11 @@ class VideoResultCard extends StatefulWidget {
   /// standing in for; null means the real one for this platform.
   final SlideshowRenderer? slideshowRenderer;
 
+  /// Whether Trim before saving is on, or null where it is not offered at
+  /// all. Kept by the screen, which starts downloads from elsewhere too.
+  final bool? trimBeforeSaving;
+  final ValueChanged<bool>? onTrimBeforeSavingChanged;
+
   const VideoResultCard({
     super.key,
     required this.metadata,
@@ -33,6 +38,8 @@ class VideoResultCard extends StatefulWidget {
     required this.onDownload,
     required this.onPreview,
     this.slideshowRenderer,
+    this.trimBeforeSaving,
+    this.onTrimBeforeSavingChanged,
   });
 
   @override
@@ -273,6 +280,27 @@ class _VideoResultCardState extends State<VideoResultCard> {
                   },
                   onOpenPicker: () => _openImagePicker(imageOptions),
                 ),
+
+                if (widget.trimBeforeSaving != null &&
+                    selectedDownloads.any(
+                      MediaSelectionHelper.isTrimmable,
+                    )) ...[
+                  const SizedBox(height: 4),
+                  // The card paints its own background, which would hide the
+                  // tile's ink.
+                  Material(
+                    type: MaterialType.transparency,
+                    child: SwitchListTile(
+                      key: const Key('trim_before_saving'),
+                      contentPadding: EdgeInsets.zero,
+                      dense: true,
+                      value: widget.trimBeforeSaving!,
+                      onChanged: widget.onTrimBeforeSavingChanged,
+                      title: Text(context.l10n.trimBeforeSaving),
+                      subtitle: Text(context.l10n.trimBeforeSavingDescription),
+                    ),
+                  ),
+                ],
 
                 const SizedBox(height: 12),
 

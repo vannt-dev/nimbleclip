@@ -447,6 +447,93 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get trim => 'Trim';
+
+  @override
+  String get trimBeforeSaving => 'Trim before saving';
+
+  @override
+  String get trimBeforeSavingDescription =>
+      'The whole video downloads first and stays out of your gallery. Then tap Trim in Downloads and pick the part to save.';
+
+  @override
+  String get heldForTrimNote =>
+      'Not in your gallery yet. Tap Trim to save a part, or Save to keep the whole video.';
+
+  @override
+  String get trimTitle => 'Trim video';
+
+  @override
+  String get trimStart => 'Start';
+
+  @override
+  String get trimEnd => 'End';
+
+  @override
+  String get trimEarlier => 'One second earlier';
+
+  @override
+  String get trimLater => 'One second later';
+
+  @override
+  String trimLength(String length) {
+    return 'Length: $length';
+  }
+
+  @override
+  String get trimKeyFrameNote =>
+      'The picture and sound are copied as they are, without losing quality. The start may move back to the nearest key frame.';
+
+  @override
+  String trimRealStart(String time) {
+    return 'This part will start at $time.';
+  }
+
+  @override
+  String get trimDeleteOriginal => 'Delete the whole video afterwards';
+
+  @override
+  String get trimDeleteOriginalDescription =>
+      'It is only in NimbleClip, not in your gallery.';
+
+  @override
+  String get trimOriginalKept =>
+      'The whole video in your gallery is not changed.';
+
+  @override
+  String get trimSave => 'Save this part';
+
+  @override
+  String get trimming => 'Trimming...';
+
+  @override
+  String get trimFailed =>
+      'This video could not be trimmed. The whole video is unchanged.';
+
+  @override
+  String get trimOutOfSpace =>
+      'Not enough free space to save this part. The whole video is unchanged.';
+
+  @override
+  String get trimUnreadable => 'This video cannot be trimmed.';
+
+  @override
+  String get trimVideoTooShort => 'This video is too short to trim.';
+
+  @override
+  String get trimSavedToGallery =>
+      'The trimmed video was saved to your gallery!';
+
+  @override
+  String get trimSavedInApp =>
+      'The trimmed video is in Downloads. Tap Save to add it to your gallery.';
+
+  @override
+  String trimmedRange(String start, String end) {
+    return 'Trimmed: $start - $end';
+  }
+
+  @override
   String get openWith => 'Open with';
 
   @override

@@ -443,6 +443,91 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
+  String get trim => 'Cắt';
+
+  @override
+  String get trimBeforeSaving => 'Cắt trước khi lưu';
+
+  @override
+  String get trimBeforeSavingDescription =>
+      'Tải cả video trước nhưng chưa lưu vào thư viện. Sau đó nhấn Cắt ở mục Tải về và chọn phần muốn lưu.';
+
+  @override
+  String get heldForTrimNote =>
+      'Chưa lưu vào thư viện. Nhấn Cắt để lưu một phần, hoặc Lưu Album để giữ cả video.';
+
+  @override
+  String get trimTitle => 'Cắt video';
+
+  @override
+  String get trimStart => 'Bắt đầu';
+
+  @override
+  String get trimEnd => 'Kết thúc';
+
+  @override
+  String get trimEarlier => 'Sớm hơn một giây';
+
+  @override
+  String get trimLater => 'Muộn hơn một giây';
+
+  @override
+  String trimLength(String length) {
+    return 'Độ dài: $length';
+  }
+
+  @override
+  String get trimKeyFrameNote =>
+      'Hình và tiếng được giữ nguyên, không giảm chất lượng. Điểm bắt đầu có thể lùi về khung hình chính gần nhất.';
+
+  @override
+  String trimRealStart(String time) {
+    return 'Phần này sẽ bắt đầu từ $time.';
+  }
+
+  @override
+  String get trimDeleteOriginal => 'Xóa video đầy đủ sau khi cắt';
+
+  @override
+  String get trimDeleteOriginalDescription =>
+      'Video này chỉ có trong NimbleClip, chưa có trong thư viện.';
+
+  @override
+  String get trimOriginalKept => 'Video đầy đủ trong thư viện được giữ nguyên.';
+
+  @override
+  String get trimSave => 'Lưu phần này';
+
+  @override
+  String get trimming => 'Đang cắt...';
+
+  @override
+  String get trimFailed =>
+      'Không cắt được video này. Video đầy đủ vẫn nguyên vẹn.';
+
+  @override
+  String get trimOutOfSpace =>
+      'Không đủ dung lượng trống để lưu phần này. Video đầy đủ vẫn nguyên vẹn.';
+
+  @override
+  String get trimUnreadable => 'Không thể cắt video này.';
+
+  @override
+  String get trimVideoTooShort => 'Video này quá ngắn để cắt.';
+
+  @override
+  String get trimSavedToGallery => 'Đã lưu video đã cắt vào thư viện!';
+
+  @override
+  String get trimSavedInApp =>
+      'Video đã cắt nằm trong mục Tải về. Nhấn Lưu Album để thêm vào thư viện.';
+
+  @override
+  String trimmedRange(String start, String end) {
+    return 'Đã cắt: $start - $end';
+  }
+
+  @override
   String get openWith => 'Mở bằng';
 
   @override

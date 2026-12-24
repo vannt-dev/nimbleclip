@@ -6,6 +6,18 @@ uses [Semantic Versioning](https://semver.org/) and release tags in the form
 
 ## [Unreleased]
 
+- Trim a video before saving, on Android: switch on **Trim before saving** on
+  the result card and the video waits in Downloads instead of going to the
+  gallery. Tap **Trim** there, pick the start and the end, and only that part
+  is saved. Any finished video that is still in the app can be trimmed the
+  same way.
+- A trimmed video keeps its quality: the picture and sound are copied, not
+  encoded again. Its start may move back to the nearest key frame; the screen
+  shows where it will really start.
+- The part is a download of its own, saved as `Trimmed - ` and the name of the
+  video. The whole video is deleted afterwards only when that is ticked and it
+  is not in the gallery.
+
 ## [1.21.1] - 2026-12-20
 
 - TikTok: large videos download faster, about twice as fast for those of
