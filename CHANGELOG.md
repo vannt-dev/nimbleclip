@@ -6,6 +6,8 @@ uses [Semantic Versioning](https://semver.org/) and release tags in the form
 
 ## [Unreleased]
 
+## [1.22.0] - 2026-12-25
+
 - Trim a video before saving, on Android: switch on **Trim before saving** on
   the result card and the video waits in Downloads instead of going to the
   gallery. Tap **Trim** there, pick the start and the end, and only that part
