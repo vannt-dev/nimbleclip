@@ -482,7 +482,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get trimKeyFrameNote =>
-      'The picture and sound are copied as they are, without losing quality. The start may move back to the nearest key frame.';
+      'The picture and sound are copied as they are, without losing quality. The start may move back to the nearest key frame, and the end may come up to half a second later.';
 
   @override
   String trimRealStart(String time) {

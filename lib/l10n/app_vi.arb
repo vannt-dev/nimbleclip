@@ -126,7 +126,7 @@
   "trimEarlier": "Sớm hơn một giây",
   "trimLater": "Muộn hơn một giây",
   "trimLength": "Độ dài: {length}",
-  "trimKeyFrameNote": "Hình và tiếng được giữ nguyên, không giảm chất lượng. Điểm bắt đầu có thể lùi về khung hình chính gần nhất.",
+  "trimKeyFrameNote": "Hình và tiếng được giữ nguyên, không giảm chất lượng. Điểm bắt đầu có thể lùi về khung hình chính gần nhất, điểm kết thúc có thể muộn hơn tối đa nửa giây.",
   "trimRealStart": "Phần này sẽ bắt đầu từ {time}.",
   "trimDeleteOriginal": "Xóa video đầy đủ sau khi cắt",
   "trimDeleteOriginalDescription": "Video này chỉ có trong NimbleClip, chưa có trong thư viện.",

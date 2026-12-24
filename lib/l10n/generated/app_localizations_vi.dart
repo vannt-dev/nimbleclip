@@ -478,7 +478,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get trimKeyFrameNote =>
-      'Hình và tiếng được giữ nguyên, không giảm chất lượng. Điểm bắt đầu có thể lùi về khung hình chính gần nhất.';
+      'Hình và tiếng được giữ nguyên, không giảm chất lượng. Điểm bắt đầu có thể lùi về khung hình chính gần nhất, điểm kết thúc có thể muộn hơn tối đa nửa giây.';
 
   @override
   String trimRealStart(String time) {

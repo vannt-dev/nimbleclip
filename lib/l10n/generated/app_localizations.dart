@@ -857,7 +857,7 @@ abstract class AppLocalizations {
   /// No description provided for @trimKeyFrameNote.
   ///
   /// In en, this message translates to:
-  /// **'The picture and sound are copied as they are, without losing quality. The start may move back to the nearest key frame.'**
+  /// **'The picture and sound are copied as they are, without losing quality. The start may move back to the nearest key frame, and the end may come up to half a second later.'**
   String get trimKeyFrameNote;
 
   /// No description provided for @trimRealStart.

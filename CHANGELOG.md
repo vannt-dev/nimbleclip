@@ -13,7 +13,8 @@ uses [Semantic Versioning](https://semver.org/) and release tags in the form
   same way.
 - A trimmed video keeps its quality: the picture and sound are copied, not
   encoded again. Its start may move back to the nearest key frame; the screen
-  shows where it will really start.
+  shows where it will really start. Its end may come up to half a second later
+  than picked.
 - The part is a download of its own, saved as `Trimmed - ` and the name of the
   video. The whole video is deleted afterwards only when that is ticked and it
   is not in the gallery.

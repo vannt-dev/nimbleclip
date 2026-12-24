@@ -159,7 +159,7 @@
   "trimLater": "One second later",
   "trimLength": "Length: {length}",
   "@trimLength": {"placeholders": {"length": {"type": "String"}}},
-  "trimKeyFrameNote": "The picture and sound are copied as they are, without losing quality. The start may move back to the nearest key frame.",
+  "trimKeyFrameNote": "The picture and sound are copied as they are, without losing quality. The start may move back to the nearest key frame, and the end may come up to half a second later.",
   "trimRealStart": "This part will start at {time}.",
   "@trimRealStart": {"placeholders": {"time": {"type": "String"}}},
   "trimDeleteOriginal": "Delete the whole video afterwards",

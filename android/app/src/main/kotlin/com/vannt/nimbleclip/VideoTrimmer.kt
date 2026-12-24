@@ -99,13 +99,16 @@ object VideoTrimmer {
     ): Result = openTrack(request.sourcePath, "video/").orNoVideo().use { video ->
         // Read apart from the picture, so that each can move at its own pace.
         openTrack(request.sourcePath, "audio/").use { audio ->
-            val endUs = request.endMs?.let { it * 1000 } ?: Long.MAX_VALUE
-            val lastFrameUs = request.endMs?.let { lastFrameBefore(video, endUs, cancelled) }
+            val end = request.endMs?.let { endOfPicture(video, it * 1000, cancelled) }
+            val endUs = end?.endUs ?: Long.MAX_VALUE
 
             video.extractor.seekTo(request.startMs * 1000, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
             val startUs = video.extractor.sampleTime
-            if (startUs < 0 || startUs >= endUs) throw IOException("no picture in this part")
-            audio?.extractor?.seekTo(startUs, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
+            if (video.isAtEnd || startUs >= endUs) throw IOException("no picture in this part")
+            audio?.extractor?.seekTo(
+                startUs.coerceAtLeast(0),
+                MediaExtractor.SEEK_TO_PREVIOUS_SYNC,
+            )
 
             val isWebm = video.mime == MediaFormat.MIMETYPE_VIDEO_VP8 ||
                 video.mime == MediaFormat.MIMETYPE_VIDEO_VP9
@@ -120,7 +123,7 @@ object VideoTrimmer {
             try {
                 if (!isWebm) video.rotation?.let(muxer::setOrientationHint)
                 val feeds = listOfNotNull(
-                    Feed(video, muxer.addTrack(video.format), startUs, endUs, lastFrameUs),
+                    Feed(video, muxer.addTrack(video.format), startUs, endUs, end?.lastSampleUs),
                     audio?.let { Feed(it, muxer.addTrack(it.format), startUs, endUs, null) },
                 )
                 val lengthUs = minOf(endUs, video.durationUs ?: endUs) - startUs
@@ -134,7 +137,7 @@ object VideoTrimmer {
                 // fails, which would hide what went wrong before it.
                 runCatching { muxer.release() }
             }
-            Result(startUs / 1000, if (isWebm) "webm" else "mp4")
+            Result(startUs.coerceAtLeast(0) / 1000, if (isWebm) "webm" else "mp4")
         }
     }
 
@@ -155,30 +158,41 @@ object VideoTrimmer {
         }
     }
 
+    /** Where the picture of a part ends: the last frame stored, and the time the sound runs to. */
+    private class End(val lastSampleUs: Long, val endUs: Long)
+
     /**
-     * The time of the last frame, in the order they are stored, that is shown
-     * before [endUs]. Frames stored ahead of it may be shown later than that;
-     * they are kept, since it can be built from them.
+     * Finds where to stop so that every frame shown before [endUs] is there.
+     *
+     * Frames are stored in the order they are decoded, so some that are shown
+     * after [endUs] are stored ahead of the last one needed. Those cannot be
+     * left out, and stopping there would leave gaps between them: the part goes
+     * on until the frames that belong in between are there too, which is up to
+     * about half a second.
      */
-    private fun lastFrameBefore(video: Track, endUs: Long, cancelled: AtomicBoolean): Long {
+    private fun endOfPicture(video: Track, endUs: Long, cancelled: AtomicBoolean): End {
         val extractor = video.extractor
         extractor.seekTo(endUs - 1, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
-        var last = -1L
+        var last: Long? = null
+        // The latest frame shown, of the part so far and of all that was read.
+        var lastShownUs = Long.MIN_VALUE
+        var latestUs = Long.MIN_VALUE
         var beyond = 0
-        while (beyond < MAX_REORDERED_FRAMES) {
+        while (!video.isAtEnd && beyond < MAX_REORDERED_FRAMES) {
             if (cancelled.get()) throw TrimCancelledException()
             val timeUs = extractor.sampleTime
-            if (timeUs < 0) break
-            if (timeUs < endUs) {
+            latestUs = maxOf(latestUs, timeUs)
+            if (timeUs < endUs || timeUs < lastShownUs) {
                 last = timeUs
+                lastShownUs = latestUs
                 beyond = 0
             } else {
                 beyond++
             }
             if (!extractor.advance()) break
         }
-        if (last < 0) throw IOException("no picture in this part")
-        return last
+        if (last == null) throw IOException("no picture in this part")
+        return End(last, maxOf(endUs, lastShownUs + 1))
     }
 
     /** One track on its way from the video into the part. */
@@ -201,7 +215,7 @@ object VideoTrimmer {
         fun copyNext(muxer: MediaMuxer, buffer: ByteBuffer) {
             val extractor = track.extractor
             val timeUs = extractor.sampleTime
-            if (timeUs < 0 || (lastSampleUs == null && timeUs >= endUs)) {
+            if (track.isAtEnd || (lastSampleUs == null && timeUs >= endUs)) {
                 isDone = true
                 return
             }
@@ -241,6 +255,13 @@ object VideoTrimmer {
             } else {
                 0
             }
+
+        /**
+         * Whether every sample was read. The time does not tell: it is -1 then,
+         * but the sound of many videos starts below zero, with samples that only
+         * warm up the decoder.
+         */
+        val isAtEnd: Boolean get() = extractor.sampleTrackIndex < 0
 
         /** The quarter turns the video is shown with, which the muxer has to be told. */
         val rotation: Int?
