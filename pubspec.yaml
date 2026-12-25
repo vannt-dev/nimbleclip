@@ -34,8 +34,8 @@ dependencies:
     sdk: flutter
 
   dio: ^5.11.0
-  path_provider: ^2.1.6
-  gal: ^3.0.1
+  path_provider: ^2.1.7
+  gal: ^3.0.2
   share_plus: ^13.3.0
   open_filex: ^5.0.0
   video_player: ^2.14.0
@@ -43,14 +43,14 @@ dependencies:
   provider: ^6.1.6
   intl: ^0.20.2
   google_fonts: ^9.0.0
-  cached_network_image: ^4.1.1
+  cached_network_image: ^4.1.2
   shared_preferences: ^2.5.5
   youtube_explode_dart: ^3.1.0
   http: ^1.7.0
   uuid: ^4.7.0
   xml: ^6.6.1
   package_info_plus: ^10.2.1
-  background_downloader: ^9.8.0
+  background_downloader: ^9.8.1
   connectivity_plus: ^7.3.2
   font_awesome_flutter: ^11.0.0
 
