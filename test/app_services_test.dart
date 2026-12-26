@@ -33,6 +33,13 @@ void main() {
           const MethodChannel('plugins.flutter.io/path_provider'),
           (_) async => Directory.systemTemp.path,
         );
+    // The downloader keeps its records on the native side. Without an answer
+    // the lookup fails whenever it ends before the test does.
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+          const MethodChannel('com.bbflight.background_downloader'),
+          (call) async => call.method.startsWith('pop') ? '{}' : null,
+        );
   });
 
   // One test only: the native download gateway claims a process-wide stream,
