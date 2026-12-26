@@ -311,7 +311,7 @@
   "youtubeCipherUnsupported": "This video uses a protected signature stream that the Web build cannot decode. Use the Android, iOS, or Desktop app instead.",
   "youtubeNoStreams": "No downloadable stream was found for this YouTube video.",
   "youtubePlaylistUnavailable": "No videos were found in this YouTube playlist. It may be private, removed or empty.",
-  "youtubeTemporarilyUnavailable": "YouTube is refusing requests from this device for now. Wait a few minutes and try again.",
+  "youtubeTemporarilyUnavailable": "YouTube is refusing requests from this network for now. Try again later, or switch between Wi-Fi and mobile data.",
   "xInvalidPost": "No post ID was found in this X / Twitter link. Use a link like x.com/<account>/status/<id>.",
   "xNoVideo": "This post has no downloadable video, or the account is protected.",
   "threadsInvalidPost": "Could not recognize this Threads link. Use a post link like threads.com/@<account>/post/<id>.",

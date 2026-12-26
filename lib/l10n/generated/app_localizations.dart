@@ -1439,7 +1439,7 @@ abstract class AppLocalizations {
   /// No description provided for @youtubeTemporarilyUnavailable.
   ///
   /// In en, this message translates to:
-  /// **'YouTube is refusing requests from this device for now. Wait a few minutes and try again.'**
+  /// **'YouTube is refusing requests from this network for now. Try again later, or switch between Wi-Fi and mobile data.'**
   String get youtubeTemporarilyUnavailable;
 
   /// No description provided for @xInvalidPost.
