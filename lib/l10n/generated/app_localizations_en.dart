@@ -836,7 +836,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get youtubeTemporarilyUnavailable =>
-      'YouTube is refusing requests from this device for now. Wait a few minutes and try again.';
+      'YouTube is refusing requests from this network for now. Try again later, or switch between Wi-Fi and mobile data.';
 
   @override
   String get xInvalidPost =>

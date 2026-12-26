@@ -832,7 +832,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get youtubeTemporarilyUnavailable =>
-      'YouTube đang tạm từ chối yêu cầu từ thiết bị này. Hãy đợi vài phút rồi thử lại.';
+      'YouTube đang tạm từ chối yêu cầu từ mạng này. Hãy thử lại sau, hoặc đổi giữa Wi-Fi và dữ liệu di động.';
 
   @override
   String get xInvalidPost =>
