@@ -6,6 +6,14 @@ uses [Semantic Versioning](https://semver.org/) and release tags in the form
 
 ## [Unreleased]
 
+## [1.22.1] - 2026-12-26
+
+- YouTube: when it refuses the network you are on, the app now says so and
+  suggests trying later, or switching between Wi-Fi and mobile data. Before,
+  it said that no downloadable stream was found, as if the link were at fault.
+- Updated the library that downloads files in the background, which includes
+  security fixes.
+
 ## [1.22.0] - 2026-12-25
 
 - Trim a video before saving, on Android: switch on **Trim before saving** on
