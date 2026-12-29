@@ -50,12 +50,23 @@ const _metadata = VideoMetadata(
   qualities: [_hd, _sd],
 );
 
+VideoMetadata _titled(String title) => VideoMetadata(
+  id: _metadata.id,
+  originalUrl: _metadata.originalUrl,
+  title: title,
+  author: _metadata.author,
+  coverUrl: _metadata.coverUrl,
+  platform: _metadata.platform,
+  qualities: _metadata.qualities,
+);
+
 const _sharedText = 'Look at this https://www.tiktok.com/@creator/video/1';
 
 class _FixtureRegistry extends ExtractorRegistry {
-  _FixtureRegistry({this.failure});
+  _FixtureRegistry({this.failure, this.metadata = _metadata});
 
   final Object? failure;
+  final VideoMetadata metadata;
   final List<String> asked = [];
 
   @override
@@ -63,7 +74,7 @@ class _FixtureRegistry extends ExtractorRegistry {
     asked.add(rawUrl);
     final error = failure;
     if (error != null) throw error;
-    return _metadata;
+    return metadata;
   }
 }
 
@@ -340,6 +351,32 @@ void main() {
     expect(await quick.handle(_sharedText), QuickDownloadOutcome.alreadySaved);
     expect(channel.messages.last, 'Already downloaded: A clip');
     expect(gateway.started, hasLength(1));
+  });
+
+  test('only the start of a long title is quoted in a message', () async {
+    // The title of a post is its whole caption, line breaks and all.
+    final caption =
+        'My cat learns\n\nto open 👨‍👩‍👧‍👦 doors${' and more' * 60}';
+    final quick = coordinator(
+      registry: _FixtureRegistry(metadata: _titled(caption)),
+    );
+
+    final first = quick.handle(_sharedText);
+    await until(() => channel.messages.isNotEmpty);
+    await quick.handle(_sharedText);
+    gateway.finish(gateway.started.single);
+    await first;
+    await quick.handle(_sharedText);
+
+    const quoted = 'My cat learns to open 👨‍👩‍👧‍👦 doors and more a…';
+    expect(channel.messages, [
+      'Downloading $quoted',
+      'Already downloading: $quoted',
+      'Downloaded $quoted',
+      'Already downloaded: $quoted',
+    ]);
+    // The list and the file keep the whole of it.
+    expect(downloads.completedTasks.single.title, caption);
   });
 
   test('an unexpected failure is still reported', () async {

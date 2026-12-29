@@ -6,6 +6,9 @@ uses [Semantic Versioning](https://semver.org/) and release tags in the form
 
 ## [Unreleased]
 
+- Quick download: its messages quote only the start of a long title. On some
+  phones a long one covered more than half of the screen.
+
 ## [1.22.1] - 2026-12-26
 
 - YouTube: when it refuses the network you are on, the app now says so and

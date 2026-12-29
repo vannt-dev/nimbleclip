@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:ui' show Locale, PlatformDispatcher;
 
 import 'package:flutter/foundation.dart' show debugPrint;
+import 'package:flutter/widgets.dart' show StringCharacters;
 
 import '../core/utils/url_helper.dart';
 import '../l10n/generated/app_localizations.dart';
@@ -147,7 +148,7 @@ class QuickDownloadCoordinator {
     final (metadata, quality) = (read as _Read).selection;
     await _history?.add(metadata);
 
-    final title = metadata.title;
+    final title = _quoted(metadata.title);
     final qualities = [quality];
     final existing = await _downloads.findExistingDownloads(
       metadata: metadata,
@@ -207,6 +208,18 @@ class QuickDownloadCoordinator {
     }
     // Paused or cancelled from the notification: nothing to announce.
     return QuickDownloadOutcome.started;
+  }
+
+  /// The start of [title] on one line, for a message to quote.
+  ///
+  /// The title of a post is its whole caption, and only some phones hold a
+  /// toast to two lines: on the others it covered more than half of the
+  /// screen. The full title is in the downloads list.
+  static String _quoted(String title) {
+    const longest = 40;
+    final line = title.replaceAll(RegExp(r'\s+'), ' ').trim().characters;
+    if (line.length <= longest) return line.string;
+    return '${line.take(longest).string.trimRight()}…';
   }
 
   /// Keeps [url] on the home screen's list of links to try again: the
