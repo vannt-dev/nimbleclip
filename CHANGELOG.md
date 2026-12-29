@@ -6,6 +6,8 @@ uses [Semantic Versioning](https://semver.org/) and release tags in the form
 
 ## [Unreleased]
 
+## [1.22.2] - 2026-12-29
+
 - Quick download: its messages quote only the start of a long title. On some
   phones a long one covered more than half of the screen.
 
