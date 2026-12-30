@@ -7,6 +7,9 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
 import android.widget.Toast
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.embedding.engine.FlutterEngineCache
@@ -111,7 +114,7 @@ object QuickShareBridge {
                 "showMessage" -> {
                     val message = call.argument<String>("message")
                     if (!message.isNullOrBlank()) {
-                        Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+                        Messages.show(context, message)
                     }
                     result.success(null)
                 }
@@ -158,5 +161,26 @@ object QuickShareBridge {
         val packageManager = context.packageManager
         if (packageManager.getComponentEnabledSetting(component) == state) return
         packageManager.setComponentEnabledSetting(component, state, PackageManager.DONT_KILL_APP)
+    }
+}
+
+/**
+ * Shows messages one at a time.
+ *
+ * Android can keep the window of a toast for 4.1 seconds, even when the toast is
+ * gone sooner. On Android 14 any other toast was refused until then, and lost:
+ * the end of a short download was never told. So each message waits its turn.
+ */
+private object Messages {
+    private const val TURN_MS = 4500L
+
+    private val handler = Handler(Looper.getMainLooper())
+    private var freeAt = 0L
+
+    fun show(context: Context, message: String) {
+        val toast = Toast.makeText(context, message, Toast.LENGTH_LONG)
+        val at = maxOf(SystemClock.uptimeMillis(), freeAt)
+        handler.postAtTime({ toast.show() }, at)
+        freeAt = at + TURN_MS
     }
 }

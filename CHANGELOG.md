@@ -6,6 +6,13 @@ uses [Semantic Versioning](https://semver.org/) and release tags in the form
 
 ## [Unreleased]
 
+## [1.22.3] - 2026-12-30
+
+- Quick download: on Android 14 the message that a video was downloaded went
+  missing when the download took only a few seconds. It shows now.
+- Deleting a download: the question quotes only the start of a long title. A
+  long one filled half of the screen.
+
 ## [1.22.2] - 2026-12-29
 
 - Quick download: its messages quote only the start of a long title. On some

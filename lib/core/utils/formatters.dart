@@ -1,6 +1,15 @@
+import 'package:flutter/widgets.dart' show StringCharacters;
 import 'package:intl/intl.dart';
 
 class Formatters {
+  /// The start of [title] on one line, at most [longest] characters of it, for
+  /// a sentence to quote. The title of a post is its whole caption.
+  static String quotedTitle(String title, {required int longest}) {
+    final line = title.replaceAll(RegExp(r'\s+'), ' ').trim().characters;
+    if (line.length <= longest) return line.string;
+    return '${line.take(longest).string.trimRight()}…';
+  }
+
   static String formatBytes(int bytes, [int decimals = 1]) {
     if (bytes <= 0) return '0 B';
     const suffixes = ['B', 'KB', 'MB', 'GB', 'TB'];

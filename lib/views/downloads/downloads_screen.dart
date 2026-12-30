@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/constants/app_colors.dart';
+import '../../core/utils/formatters.dart';
 import '../../core/utils/platform_file.dart';
 import '../../l10n/l10n.dart';
 import '../../models/download_task.dart';
@@ -164,7 +165,11 @@ class _DownloadsScreenState extends State<DownloadsScreen>
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(context.l10n.confirmDeleteTitle),
-        content: Text(context.l10n.confirmDeleteMessage(task.title)),
+        content: Text(
+          context.l10n.confirmDeleteMessage(
+            Formatters.quotedTitle(task.title, longest: 80),
+          ),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
