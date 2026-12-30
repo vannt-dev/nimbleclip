@@ -234,6 +234,53 @@ void main() {
       expect(find.byKey(const ValueKey('download-finished')), findsWidgets);
     });
 
+    testWidgets('only the start of a long title is quoted before deleting', (
+      tester,
+    ) async {
+      final task = DownloadTask(
+        id: 'post',
+        videoId: 'v1',
+        title:
+            'Curly-haired crew, this one’s for you!\n\n'
+            '${'The rest of the caption goes on for many lines. ' * 10}',
+        author: 'Creator',
+        thumbnailUrl: '',
+        downloadUrl: 'https://cdn.example.com/1.mp4',
+        originalUrl: 'https://example.com/1',
+        platform: VideoPlatform.facebook,
+        qualityLabel: 'HD 720p',
+        status: DownloadStatus.completed,
+      );
+      await tester.pumpWidget(
+        _host(
+          DownloadsScreen(onNavigateHome: () {}),
+          providers: [
+            ChangeNotifierProvider(create: (_) => SettingsProvider()),
+            ChangeNotifierProvider(
+              create: (_) => DownloadProvider(
+                downloadService: InertDownloadService(),
+                historyRepository: _SeededHistoryRepository([task]),
+              ),
+            ),
+          ],
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      await tester.tap(find.byIcon(Icons.delete_outline_rounded));
+      await tester.pumpAndSettle();
+
+      // A post's title is its whole caption, which filled half the screen.
+      expect(
+        find.text(
+          'Are you sure you want to delete “Curly-haired crew, this one’s for '
+          'you! The rest of the caption goes on for many…”?',
+        ),
+        findsOneWidget,
+      );
+    });
+
     group('search and type filter', () {
       DownloadTask seeded(
         String id,
