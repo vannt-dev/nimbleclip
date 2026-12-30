@@ -6,6 +6,11 @@ uses [Semantic Versioning](https://semver.org/) and release tags in the form
 
 ## [Unreleased]
 
+## [1.22.4] - 2026-12-30
+
+- Downloads: the ends of the filter labels (All, Video, Audio, Images) were
+  cut on some starts of the app. They show in full now.
+
 ## [1.22.3] - 2026-12-30
 
 - Quick download: on Android 14 the message that a video was downloaded went
