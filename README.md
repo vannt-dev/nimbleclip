@@ -352,6 +352,17 @@ an `extractor-health` issue while keeping the workflow green when reporting
 succeeds. Once a run checks at least one extractor and they all pass, the
 workflow comments on and closes the open health issue.
 
+YouTube, TikTok and Pinterest refuse some of these checks from GitHub's network.
+A home connection answers for them: this runs the live suite, tries what failed
+once more after a pause, and records the day each check last passed in the
+repository variable `EXTRACTOR_HOME_CHECK`, which the workflow reads (it needs
+`gh`, signed in). A check that fails there, or has not passed there for 30 days,
+opens the issue too.
+
+```bash
+node tool/check_live_extractors_from_home.js --publish <owner>/<repo>
+```
+
 The equivalent individual commands are:
 
 ```bash
@@ -359,7 +370,8 @@ flutter analyze
 flutter test
 node --check server.js
 node --check tool/summarize_live_extractors.js
-node --test test/server_test.js test/live_extractor_summary_test.js
+node --check tool/check_live_extractors_from_home.js
+node --test test/server_test.js test/live_extractor_summary_test.js test/live_extractor_home_test.js
 ```
 
 ### Run the app

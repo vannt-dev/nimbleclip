@@ -5,6 +5,8 @@ const assert = require('node:assert');
 
 const {
   summarize,
+  applyHomeCheck,
+  parseHomeCheck,
   formatMarkdown,
   REFUSED_FROM_GITHUB,
 } = require('../tool/summarize_live_extractors.js');
@@ -353,4 +355,168 @@ test('YouTube captions refused from GitHub leave the run healthy', () => {
   assert.deepStrictEqual(summary.failed, []);
   assert.strictEqual(summary.refused.length, 1);
   assert.strictEqual(summary.healthy, true);
+});
+
+// Small builders for the cases below: one finished check each.
+function done(id, name, error) {
+  return [
+    {test: {id, name}, type: 'testStart'},
+    ...(error ? [{testID: id, error, isFailure: true, type: 'error'}] : []),
+    {
+      testID: id,
+      result: error ? 'failure' : 'success',
+      skipped: false,
+      hidden: false,
+      type: 'testDone',
+    },
+  ];
+}
+const short = 'YouTube Short from a share link';
+const refusedShort = 'ExtractionException(youtubeTemporarilyUnavailable)';
+const today = '2026-12-31';
+const shortRefused = () =>
+  summarize(report([...done(2, 'X video'), ...done(3, short, refusedShort)]));
+
+// The plain YouTube check passes from GitHub on most days, so it is not on the
+// refusal list; on the others YouTube refuses the network, and says so.
+test('YouTube refusing the network is not a failure of any YouTube check', () => {
+  const summary = summarize(
+    report([...done(2, 'X video'), ...done(3, 'YouTube video', refusedShort)]),
+  );
+
+  assert.deepStrictEqual(summary.failed, []);
+  assert.deepStrictEqual(summary.refused.map((r) => r.name), ['YouTube video']);
+  assert.strictEqual(summary.healthy, true);
+});
+
+test('any other YouTube failure still opens the issue', () => {
+  const summary = summarize(
+    report(done(3, 'YouTube video', 'ExtractionException(youtubeNoPlayerData)')),
+  );
+
+  assert.deepStrictEqual(summary.failed.map((f) => f.name), ['YouTube video']);
+  assert.strictEqual(summary.healthy, false);
+});
+
+test('a refused check carries the day it last passed from a home connection', () => {
+  const summary = applyHomeCheck(
+    shortRefused(),
+    {checkedAt: '2026-12-28', passed: {[short]: '2026-12-28'}, failed: []},
+    today,
+  );
+
+  assert.strictEqual(summary.healthy, true);
+  assert.match(
+    formatMarkdown(summary, ''),
+    /- YouTube Short from a share link: <code>.*<\/code>, passed from a home connection on 2026-12-28/,
+  );
+});
+
+test('a refused check that fails from a home connection is a failure', () => {
+  const summary = applyHomeCheck(
+    shortRefused(),
+    {
+      checkedAt: '2026-12-28',
+      passed: {[short]: '2026-12-21'},
+      failed: [{name: short, error: 'Expected: at least 1'}],
+    },
+    today,
+  );
+
+  assert.strictEqual(summary.healthy, false);
+  assert.deepStrictEqual(summary.refused, []);
+  assert.match(
+    formatMarkdown(summary, ''),
+    /\| YouTube Short from a share link \| <code>Expected: at least 1<\/code> from a home connection on 2026-12-28 \|/,
+  );
+});
+
+// GitHub asks every day and the home connection once a week, so for a check
+// GitHub can make, its answer is the newer one.
+test('a home failure says nothing about a check that passes from GitHub', () => {
+  const summary = applyHomeCheck(
+    summarize(report(done(2, 'X video'))),
+    {checkedAt: '2026-12-28', passed: {}, failed: [{name: 'X video', error: 'timeout'}]},
+    today,
+  );
+
+  assert.deepStrictEqual(summary.failed, []);
+  assert.strictEqual(summary.healthy, true);
+});
+
+// "These pass from a home connection" once stood for eleven weeks after the
+// last look, while one of the checks could no longer pass anywhere.
+test('a refused check that has not passed at home for 30 days is not healthy', () => {
+  const lastPassed = (day) =>
+    applyHomeCheck(
+      shortRefused(),
+      {checkedAt: day, passed: {[short]: day}, failed: []},
+      today,
+    );
+
+  assert.strictEqual(lastPassed('2026-12-01').healthy, true);
+  const old = lastPassed('2026-11-30');
+  assert.strictEqual(old.healthy, false);
+  assert.match(formatMarkdown(old, ''), /not passed anywhere for more than 30 days/);
+  assert.doesNotMatch(formatMarkdown(old, ''), /passing again/);
+});
+
+test('a refused check that never passed at home is not healthy', () => {
+  const summary = applyHomeCheck(
+    shortRefused(),
+    {checkedAt: today, passed: {}, failed: []},
+    today,
+  );
+
+  assert.strictEqual(summary.healthy, false);
+  assert.match(formatMarkdown(summary, ''), /never passed from a home connection/);
+});
+
+test('without a home record nothing is claimed about a home connection', () => {
+  const summary = applyHomeCheck(shortRefused(), parseHomeCheck(''), today);
+
+  assert.strictEqual(summary.healthy, true);
+  assert.doesNotMatch(formatMarkdown(summary, ''), /home connection/);
+});
+
+test('a home record that cannot be read counts as none', () => {
+  assert.strictEqual(parseHomeCheck('{"passed":'), null);
+  assert.strictEqual(parseHomeCheck('[]'), null);
+  assert.strictEqual(parseHomeCheck(undefined), null);
+});
+
+test('--github-output takes the home record from the environment', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'live-summary-'));
+  const reportPath = path.join(dir, 'report.json');
+  const outputPath = path.join(dir, 'github-output');
+  fs.writeFileSync(
+    reportPath,
+    report([...done(2, 'X video'), ...done(3, short, refusedShort)]),
+  );
+  fs.writeFileSync(outputPath, '');
+
+  execFileSync(
+    process.execPath,
+    [
+      path.join(__dirname, '..', 'tool', 'summarize_live_extractors.js'),
+      reportPath,
+      '',
+      '--github-output',
+    ],
+    {
+      env: {
+        ...process.env,
+        GITHUB_OUTPUT: outputPath,
+        HOME_CHECK: JSON.stringify({
+          checkedAt: '2026-12-28',
+          passed: {},
+          failed: [{name: short, error: 'no video'}],
+        }),
+      },
+    },
+  );
+
+  const written = fs.readFileSync(outputPath, 'utf8');
+  assert.match(written, /^healthy=false$/m);
+  assert.match(written, /no video/);
 });
