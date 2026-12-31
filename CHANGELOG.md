@@ -6,6 +6,8 @@ uses [Semantic Versioning](https://semver.org/) and release tags in the form
 
 ## [Unreleased]
 
+## [1.23.0] - 2027-01-01
+
 - The app's font comes with the app now. It used to be fetched from Google the
   first time the app ran, so a first start without a connection showed another
   font. Bold text uses the font's own bold letters.
