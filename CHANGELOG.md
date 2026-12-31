@@ -6,6 +6,10 @@ uses [Semantic Versioning](https://semver.org/) and release tags in the form
 
 ## [Unreleased]
 
+- The app's font comes with the app now. It used to be fetched from Google the
+  first time the app ran, so a first start without a connection showed another
+  font. Bold text uses the font's own bold letters.
+
 ## [1.22.4] - 2026-12-30
 
 - Downloads: the ends of the filter labels (All, Video, Audio, Images) were

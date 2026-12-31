@@ -4,7 +4,6 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:nimble_clip/l10n/generated/app_localizations.dart';
 import 'package:nimble_clip/models/download_task.dart';
 import 'package:nimble_clip/models/quality_descriptor.dart';
@@ -73,7 +72,6 @@ void main() {
   late InstantGateway gateway;
 
   setUp(() {
-    GoogleFonts.config.allowRuntimeFetching = false;
     SharedPreferences.setMockInitialValues({});
     directory = Directory.systemTemp.createTempSync('nimbleclip_trim_ui');
     device = FakeDevice(directory);
