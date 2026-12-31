@@ -53,6 +53,9 @@ jobs:
         if: always()
         env:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          # What tool/check_live_extractors_from_home.js last found, for the
+          # checks that the sites refuse from here.
+          HOME_CHECK: ${{ vars.EXTRACTOR_HOME_CHECK }}
         run: |
           test -f live-extractors.json || : > live-extractors.json
           node tool/summarize_live_extractors.js \
