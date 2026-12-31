@@ -13,9 +13,10 @@
 const fs = require('node:fs');
 
 // Checks that YouTube, TikTok and Pinterest refuse when the request comes from
-// GitHub's network. The same checks pass from a home connection, so a failure
-// here says nothing about the extractor and does not open the health issue; it
-// is reported on its own, so a change in what the site answers is still seen.
+// GitHub's network. A failure here says nothing about the extractor and does
+// not open the health issue by itself; it is reported on its own, so a change
+// in what the site answers is still seen. What does speak for these checks is
+// the record tool/check_live_extractors_from_home.js leaves (applyHomeCheck).
 // Kept in step with the names in test/live_extractor_smoke_test.dart.
 const REFUSED_FROM_GITHUB = new Map([
   ['YouTube Short from a share link', 'YouTube'],
@@ -29,7 +30,14 @@ const REFUSED_FROM_GITHUB = new Map([
   ['Pinterest picture pin', 'Pinterest'],
   ['Pinterest pin on a country domain', 'Pinterest'],
 ]);
-const REFUSED_LAST_VERIFIED = '2026-10-11';
+// The failure the app itself gives when YouTube refuses the network a request
+// came from. It says so for any video, also for a check that passes from
+// GitHub on most days and so is not named above.
+const NETWORK_REFUSAL = /\byoutubeTemporarilyUnavailable\b/;
+
+// How long a check GitHub cannot make may go without passing from a home
+// connection before nobody can be said to be looking at it.
+const HOME_CHECK_MAX_AGE_DAYS = 30;
 
 function parseEvents(reportText) {
   const events = [];
@@ -87,10 +95,11 @@ function summarize(reportText, {refusedFromGithub = REFUSED_FROM_GITHUB} = {}) {
         skipped.push(name);
       } else if (event.result === 'success') {
         passed.push(name);
-      } else if (refusedFromGithub.has(name)) {
-        refused.push({name, error: errors.get(event.testID) ?? event.result});
       } else {
-        failed.push({name, error: errors.get(event.testID) ?? event.result});
+        const error = errors.get(event.testID) ?? event.result;
+        const isRefused =
+          refusedFromGithub.has(name) || NETWORK_REFUSAL.test(error);
+        (isRefused ? refused : failed).push({name, error});
       }
     }
   }
@@ -113,18 +122,78 @@ function summarize(reportText, {refusedFromGithub = REFUSED_FROM_GITHUB} = {}) {
   };
 }
 
+// The record a home run leaves in a repository variable, or null when there is
+// none that can be read.
+function parseHomeCheck(text) {
+  try {
+    const record = JSON.parse(text);
+    const readable =
+      record?.passed &&
+      typeof record.passed === 'object' &&
+      Array.isArray(record.failed);
+    return readable ? record : null;
+  } catch {
+    return null;
+  }
+}
+
+function daysBetween(from, to) {
+  return Math.round((Date.parse(to) - Date.parse(from)) / 86400000);
+}
+
+// Lets the home record answer for the checks GitHub was refused, and only for
+// those: GitHub looks every day, so where it got an answer that one is newer.
+function applyHomeCheck(summary, home, today) {
+  if (!home) return summary;
+
+  const failed = [...summary.failed];
+  const refused = [];
+  for (const {name, error} of summary.refused) {
+    const atHome = home.failed.find((failure) => failure.name === name);
+    if (atHome) {
+      failed.push({name, error: atHome.error, homeDate: home.checkedAt});
+      continue;
+    }
+    const lastPassed = home.passed[name] ?? null;
+    refused.push({
+      name,
+      error,
+      lastPassed,
+      overdue:
+        !lastPassed || daysBetween(lastPassed, today) >= HOME_CHECK_MAX_AGE_DAYS + 1,
+    });
+  }
+
+  return {
+    ...summary,
+    failed,
+    refused,
+    healthy:
+      summary.checkedAnything &&
+      failed.length === 0 &&
+      !refused.some((check) => check.overdue),
+  };
+}
+
 function formatMarkdown(summary, runUrl) {
   const lines = [];
 
   if (summary.failed.length) {
     lines.push('Scheduled public extractor checks failed.', '');
     lines.push('| Check | Failure |', '| --- | --- |');
-    for (const {name, error} of summary.failed) {
+    for (const {name, error, homeDate} of summary.failed) {
       lines.push(
         `| ${escapeTableCell(name)} | ` +
-          `<code>${escapeTableCell(error)}</code> |`,
+          `<code>${escapeTableCell(error)}</code>` +
+          (homeDate ? ` from a home connection on ${escapeTableCell(homeDate)}` : '') +
+          ' |',
       );
     }
+  } else if (summary.refused?.some((check) => check.overdue)) {
+    lines.push(
+      `Some checks have not passed anywhere for more than ${HOME_CHECK_MAX_AGE_DAYS} days.`,
+      'GitHub is refused on them; run `node tool/check_live_extractors_from_home.js`.',
+    );
   } else if (!summary.checkedAnything) {
     lines.push(
       'Scheduled public extractor checks ran without checking anything —',
@@ -140,11 +209,19 @@ function formatMarkdown(summary, runUrl) {
   if (summary.refused?.length) {
     lines.push(
       '',
-      "Refused from GitHub's network, which says nothing about the extractor" +
-        ` (these pass from a home connection, last checked ${REFUSED_LAST_VERIFIED}):`,
+      "Refused from GitHub's network, which says nothing about the extractor:",
     );
-    for (const {name, error} of summary.refused) {
-      lines.push(`- ${escapeTableCell(name)}: <code>${escapeTableCell(error)}</code>`);
+    for (const {name, error, lastPassed} of summary.refused) {
+      // Undefined without a home record: then there is nothing to say.
+      const atHome =
+        lastPassed === undefined
+          ? ''
+          : lastPassed
+            ? `, passed from a home connection on ${escapeTableCell(lastPassed)}`
+            : ', never passed from a home connection';
+      lines.push(
+        `- ${escapeTableCell(name)}: <code>${escapeTableCell(error)}</code>${atHome}`,
+      );
     }
   }
   if (summary.skipped.length) {
@@ -157,7 +234,13 @@ function formatMarkdown(summary, runUrl) {
   return lines.join('\n');
 }
 
-module.exports = {summarize, formatMarkdown, REFUSED_FROM_GITHUB};
+module.exports = {
+  summarize,
+  applyHomeCheck,
+  parseHomeCheck,
+  formatMarkdown,
+  REFUSED_FROM_GITHUB,
+};
 
 if (require.main === module) {
   const args = process.argv.slice(2);
@@ -171,7 +254,11 @@ if (require.main === module) {
     process.exit(2);
   }
 
-  const summary = summarize(fs.readFileSync(reportPath, 'utf8'));
+  const summary = applyHomeCheck(
+    summarize(fs.readFileSync(reportPath, 'utf8')),
+    parseHomeCheck(process.env.HOME_CHECK),
+    new Date().toISOString().slice(0, 10),
+  );
   const markdown = formatMarkdown(summary, runUrl);
 
   if (!toGithubOutput) {
