@@ -459,6 +459,8 @@ test('a refused check that has not passed at home for 30 days is not healthy', (
   assert.strictEqual(old.healthy, false);
   assert.match(formatMarkdown(old, ''), /not passed anywhere for more than 30 days/);
   assert.doesNotMatch(formatMarkdown(old, ''), /passing again/);
+  // Without --publish the run would record nothing, and the issue would stay.
+  assert.match(formatMarkdown(old, ''), /check_live_extractors_from_home\.js --publish/);
 });
 
 test('a refused check that never passed at home is not healthy', () => {

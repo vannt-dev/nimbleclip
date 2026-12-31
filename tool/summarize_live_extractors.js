@@ -192,7 +192,8 @@ function formatMarkdown(summary, runUrl) {
   } else if (summary.refused?.some((check) => check.overdue)) {
     lines.push(
       `Some checks have not passed anywhere for more than ${HOME_CHECK_MAX_AGE_DAYS} days.`,
-      'GitHub is refused on them; run `node tool/check_live_extractors_from_home.js`.',
+      'GitHub is refused on them. From a home connection, run ' +
+        '`node tool/check_live_extractors_from_home.js --publish <owner>/<repo>`.',
     );
   } else if (!summary.checkedAnything) {
     lines.push(
