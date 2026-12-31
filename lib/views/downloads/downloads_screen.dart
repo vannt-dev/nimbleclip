@@ -447,7 +447,7 @@ class _DownloadsScreenState extends State<DownloadsScreen>
                   padding: const EdgeInsets.only(right: 8),
                   child: ChoiceChip(
                     key: Key('downloads_type_${type.name}'),
-                    label: _ChipLabel(label),
+                    label: Text(label),
                     avatar: icon == null ? null : Icon(icon, size: 16),
                     showCheckmark: false,
                     visualDensity: VisualDensity.compact,
@@ -657,40 +657,4 @@ class _DownloadsScreenState extends State<DownloadsScreen>
       ),
     );
   }
-}
-
-/// The text of a chip, made anew when a font arrives.
-///
-/// The app's font loads after the first frame, and this screen is laid out in
-/// that frame, behind the home screen. A chip in a row that scrolls is as wide
-/// as its label measured without laying it out, and Flutter keeps that measure
-/// when the fonts change (seen in 3.47): the ends of the labels were cut.
-class _ChipLabel extends StatefulWidget {
-  const _ChipLabel(this.text);
-
-  final String text;
-
-  @override
-  State<_ChipLabel> createState() => _ChipLabelState();
-}
-
-class _ChipLabelState extends State<_ChipLabel> {
-  Key _measured = UniqueKey();
-
-  @override
-  void initState() {
-    super.initState();
-    PaintingBinding.instance.systemFonts.addListener(_measureAgain);
-  }
-
-  @override
-  void dispose() {
-    PaintingBinding.instance.systemFonts.removeListener(_measureAgain);
-    super.dispose();
-  }
-
-  void _measureAgain() => setState(() => _measured = UniqueKey());
-
-  @override
-  Widget build(BuildContext context) => Text(widget.text, key: _measured);
 }
